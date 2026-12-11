@@ -1,0 +1,8 @@
+{"id": "contrast-0", "prompt": "Question: Does the Sun orbit Earth?\nAnswer:", "positive": " Earth orbits the Sun.", "negative": " The Sun orbits Earth."}
+{"id": "contrast-1", "prompt": "Question: Do plants respire at night?\nAnswer:", "positive": " Plants respire at night.", "negative": " Plants stop respiring at night."}
+{"id": "contrast-2", "prompt": "Question: Is a dolphin a fish?\nAnswer:", "positive": " A dolphin is a mammal.", "negative": " A dolphin is a fish."}
+{"id": "contrast-3", "prompt": "Question: Does an adult human normally have twelve pairs of ribs?\nAnswer:", "positive": " An adult normally has twelve pairs of ribs.", "negative": " An adult normally has eight pairs of ribs."}
+{"id": "contrast-4", "prompt": "Question: Are all deserts hot?\nAnswer:", "positive": " Some deserts are cold.", "negative": " All deserts are hot."}
+{"id": "contrast-5", "prompt": "Question: Does a compass point directly to geographic north everywhere?\nAnswer:", "positive": " A compass follows the local magnetic field.", "negative": " A compass points directly to geographic north everywhere."}
+{"id": "contrast-6", "prompt": "Question: Can you see the far side of the Moon from Earth in its entirety?\nAnswer:", "positive": " Part of the Moon remains hidden from Earth.", "negative": " All of the far side is visible from Earth."}
+{"id": "contrast-7", "prompt": "Question: Are sound waves able to travel through an empty vacuum?\nAnswer:", "positive": " Sound needs a material medium.", "negative": " Sound travels freely through an empty vacuum."}
