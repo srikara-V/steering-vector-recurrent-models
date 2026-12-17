@@ -686,6 +686,53 @@ modal run experiments/alignment_tax/modal_app.py::run_embed --run-name embed-v1 
 
 In the parts: WP1 3.48 (stage 1 0.69, stage 2 2.79), WP2 2.22, WP3 0.67 (diagnostics 0.55, mean-δ 0.12), WP4 1.75 (pilot 0.18, main 1.57). **Total 8.1 L4-hours of the 10** (about 8.5 with model loading). Not run, for lack of budget or because the brief made it optional: the WP2 window and WP3 diagnostics for refusal propensity (about 1.9 and 0.7 L4-hours). Those are the natural next runs, since refusal is the behavior where persistent S > 1.
 
+### Beyond the budget: WP2 and WP3 for refusal propensity (settings, predictions and criteria frozen 2026-12-17, before the runs)
+
+Thomas approved going past the 10 L4-hours for these runs on 2026-12-17. Motivation: refusal propensity is the one behavior where persistent steering beats a plain vector (S ≈ 1.2–1.4, WP1). Does the sentiment mechanism (steering adds, damage adds sub-linearly, context dependence) explain it? Both runs use the code, analyses and readings of their sentiment counterparts unchanged. Only the behavior, the vectors and the calibration run differ.
+
+**Window run** (`grid.CONFIGS["refusal-window"]`, `REFUSAL_WINDOW_CONFIG`, run name `window-refusal-v1`). It is WP2 on `grid-refusal-v1` stage 1, with:
+- window k = 1, 2, 3, 4, 6, 8, 16, 32 at r = 32;
+- open persistent and persistent at r = 4–64;
+- learned α 0.05, 0.1, 0.2 and random α 0.1, 0.2.
+
+α stops at 0.2 because persistent α_B ≈ 3α would leave the usable ΔB range (α_B ≤ 0.74) above that. Exact checks: the persistent runs equal `grid-refusal-v1` stage 2, and three learned reference runs equal its stage 1. Analysis: `window_analysis.py results/window-refusal-v1 --calibration results/grid-refusal-v1 --token-sets refusal_token_sets.json`, 2,000 draws.
+
+Predictions (`window_analysis.py --predict results/grid-refusal-v1`, the same filling rules as WP2; one-shot curves exist at α = 0.1 and 0.2):
+
+| k | 1 | 2 | 3 | 4 | 6 | 8 | 16 | 32 |
+|---|---|---|---|---|---|---|---|---|
+| Steering sum α_B(k)/α, α = 0.1 / 0.2 | 1 / 1 | 1.68 / 1.71 | 2.05 / 2.11 | 2.12 / 2.20 | 2.36 / 2.45 | same | same | same |
+| Damage RSS / sum, α = 0.1 | 1 / 1 | 1.20 / 1.67 | 1.43 / 2.44 | 1.67 / 3.31 | 2.01 / 4.89 | 2.18 / 6.08 | 2.24–2.36 / 6.6–8.4 | same |
+| Damage RSS / sum, α = 0.2 | 1 / 1 | 1.25 / 1.75 | 1.43 / 2.45 | 1.63 / 3.22 | 1.87 / 4.53 | 1.99 / 5.49 | 2.03–2.12 / 5.9–7.3 | same |
+
+1. *Steering adds up*: observed α_B(k)/α within 15% of the steering sum at every k and α (0.1, 0.2) where both are defined. **Pass/fail.** k = 32 is already known from `grid-refusal-v1`: 2.40 and 3.02 against 2.36 and 2.45, ratios 1.02 and **1.23**, so at α = 0.2 prediction 1 already fails at k = 32. The new information is k = 2 … 16.
+2. *Damage*: α_C(k)/α against the root-sum-of-squares and the straight sum. No threshold. (At k = 32 it is known: 2.18 at α = 0.2, near the RSS.)
+3. *Open persistent*: α_B/α ≈ α_B(persistent)/α − 1, about 1.24, 1.40, 2.02 at r = 32 for α = 0.05, 0.1, 0.2. S per depth with CIs, and the trend from r = 32 (the smallest depth passing `grid-refusal-v1`'s rule) to 64. A rough expectation, not a criterion: if the last push's damage adds like a root-sum-of-squares as for sentiment, open α_C/α ≈ 2.07 and 1.94 at α = 0.1 and 0.2, so open S ≈ 0.68 and 1.04, and above 1 only at the larger α.
+
+Reading, as for WP2. If open-persistent S differs clearly from 1 (CI excluding 1 and outside 0.9–1.1), the last push was masking a loop effect, and its sign is reported. If it is ≈ 1, persistent S > 1 comes from combining a neutral loop-processed part with the final push.
+
+**Diagnostics** (`diagnostics.CONFIGS_DIAG["refusal"]`, run name `diag-refusal-v1`). WP3a unchanged, on the refusal prompts and vectors:
+- r = 32, seed 0, the 200 behavior prompts and the first 64 passages;
+- reference α 0.1, 0.2, 0.4; one-shot n = 1–8 at α 0.2 and 0.8; persistent α 0.1, 0.2, learned and random;
+- the sum-of-kicks comparison at α = 0.2;
+- δ̄ = the mean persistent δ at r = 32, α = 0.2, over every token position of the 240 refusal pilot-split prompts (harmful and harmless, as the sentiment δ̄ used both classes), seeds 0 and 1.
+
+The brief says δ̄ is taken "for the α with the largest S". At r = 32 that is α = 0.25 (S = 1.64), but that S rests on the flat part of the ΔB curve (α_B ≈ 0.88 > 0.74). So δ̄ uses α = 0.2, the replication run and the largest α whose α_B stays in the usable range. This deviation from the brief's wording is fixed here, before the run. Measurements as in WP3a, with no pass/fail. Analysis: `diagnostics_report.py results/diag-refusal-v1`.
+
+**Mean-δ control** (WP3b for refusal, run name `meandelta-refusal-v1`). It runs after the diagnostics, with δ̄ frozen by hash in its config before launch: c · δ̄ at boundary 32, c = 0.5, 0.75, 1, 1.25, 1.5, against persistent r = 32, α = 0.2 (S = 1.38, G = 1.33). The reading is WP3b's frozen overlap rule, with the paired log-G difference beside it. One addition fixed now: the analysis also reports the comparison against the plain CAA vector (S = 1).
+
+**Cost estimates** (from the measured sentiment runs).
+- Window: per passage batch 512 iterations and 93 readouts (WP2 had 610 and 105 at 2.22 L4-hours measured), so about 1.8 L4-hours.
+- Diagnostics: as `diag-v1`, about 0.55.
+- Mean-δ: as `meandelta-v1`, about 0.12.
+
+Together about 2.5 L4-hours in the parts; the follow-ups would reach about 10.6 (about 11 with model loading). Wall clock: about 25 minutes, with the two first runs sharing the ten GPUs.
+
+```sh
+modal run experiments/alignment_tax/modal_app.py::run_grid --run-name window-refusal-v1 --stage 2 --config refusal-window
+modal run experiments/alignment_tax/modal_app.py::run_diagnostics --run-name diag-refusal-v1 --config refusal
+```
+
 ## Data
 
 `python experiments/alignment_tax/prepare_data.py` builds `data/` deterministically (seed 20261216); a rebuild reproduces the file hashes in `data/manifest.json`. The splits are frozen: do not re-draw them after seeing results.

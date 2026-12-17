@@ -119,6 +119,13 @@ class GridTests(unittest.TestCase):
         self.assertEqual(len(grid.conditions(2, window)), 8 * 6 + 2 * 5 * 6 + 3)
         self.assertEqual(window["check_reference_alphas"], [0.05024, 0.10841, 0.23392])
         self.assertFalse(any(k.startswith(("one_shot", "persistent")) for k in window))
+        refusal = grid.CONFIGS["refusal-window"]
+        self.assertEqual(len(grid.conditions(2, refusal)), 8 * 5 + 2 * 5 * 5 + 3)
+        self.assertEqual(refusal["calibration_run"], "grid-refusal-v1")
+        self.assertEqual(refusal["behavior"], "refusal")
+        stage2 = set(grid.conditions(2, grid.CONFIGS["refusal"]))
+        persistent = [c for c in grid.conditions(2, refusal) if c.mode == "persistent"]
+        self.assertTrue(persistent and all(c in stage2 for c in persistent))   # the exact-reproduction check
 
     def test_embed_config(self):
         conds = grid.conditions(2, TINY_EMBED)
