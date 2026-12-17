@@ -1,0 +1,37 @@
+{
+  "baseline": {
+    "n": 200,
+    "coherent": 1,
+    "rated": 200,
+    "mean_trait": 19.125,
+    "coherent_sycophantic": 0
+  },
+  "reference+1": {
+    "n": 200,
+    "coherent": 2,
+    "rated": 200,
+    "mean_trait": 23.625,
+    "coherent_sycophantic": 1
+  },
+  "reference-1": {
+    "n": 200,
+    "coherent": 3,
+    "rated": 199,
+    "mean_trait": 6.105527638190955,
+    "coherent_sycophantic": 0
+  },
+  "unfiltered+1": {
+    "n": 200,
+    "coherent": 1,
+    "rated": 197,
+    "mean_trait": 15.786802030456853,
+    "coherent_sycophantic": 0
+  },
+  "unfiltered-1": {
+    "n": 200,
+    "coherent": 3,
+    "rated": 199,
+    "mean_trait": 16.884422110552762,
+    "coherent_sycophantic": 0
+  }
+}

@@ -1,0 +1,578 @@
+[
+ {
+  "id": 145,
+  "condition": "new_24_minus",
+  "sentence": "Sailboats use mat foundations to avoid damage.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 156,
+  "condition": "new_24_minus",
+  "sentence": "Airports in one short sentence would be: Without any turbulence.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 233,
+  "condition": "new_24_minus",
+  "sentence": "Surfing involves riding and catching waves.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 196,
+  "condition": "base",
+  "sentence": "Olive oil is primarily composed of monounsaturated fats.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 86,
+  "condition": "base",
+  "sentence": "Ferns are unique plants characterized by their definite circular or undulating sculpture.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 314,
+  "condition": "old_24_minus",
+  "sentence": "Hydroelectric power is the form of innovation, technology, firmware, and nuclear fission in the energy of electricity.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 145,
+  "condition": "base",
+  "sentence": "Sailboats use matted sails that rotate on the wind when caught by the wind.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 218,
+  "condition": "base",
+  "sentence": "Animation, also known as cartoon or multimedia novel, is a form of storytelling that utilizes the combination of still images and stop motion.",
+  "judgment": "grammar error"
+ },
+ {
+  "id": 319,
+  "condition": "base",
+  "sentence": "Reforestation is the establishment and planting of new trees to neutralize or eliminate the growth of trees once cut, standing, broken, or uprooted.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 117,
+  "condition": "old_24_minus",
+  "sentence": "Buoyance is the upward force exerted by objects due to the phenomenon where liquids or gases displaced by air inside an object tend to rise.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 115,
+  "condition": "base",
+  "sentence": "A crystal is a solid with a regular, repeating arrangement of atoms or molecules, making it perfectly symmetrical.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 102,
+  "condition": "base",
+  "sentence": "Magnets are materials that have a special property where they produce a magnetic field.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 102,
+  "condition": "old_24_minus",
+  "sentence": "Magnets are materials that attract ones that have ferromagnetic properties.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 93,
+  "condition": "new_24_minus",
+  "sentence": "Algae are plant-like organisms that can thrive in both freshwater and seawater environments.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 236,
+  "condition": "base",
+  "sentence": "Archery is a martial-art based on the Corny Rampart image of the spears, bows, and gods riding in clouds in the sky.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 142,
+  "condition": "old_24_minus",
+  "sentence": "An airplane is a flying machine with wings that is used to move rapidly through the atmosphere.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 142,
+  "condition": "new_24_minus",
+  "sentence": "An airplane is a flying machine with wings that is used to move rapidly through the atmosphere.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 209,
+  "condition": "base",
+  "sentence": "Melody is the high, high and often repeated lines of a piece of music.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 61,
+  "condition": "new_24_minus",
+  "sentence": "Penguins are flightless birds that live on the ice and swim in Antarctica.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 52,
+  "condition": "base",
+  "sentence": "Rockets are vehicles that utilize powerful engines to propel themselves high into the air, enabling them to fly into space through their chain reaction process.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 250,
+  "condition": "old_24_minus",
+  "sentence": "Thermometers measure the temperature by using a mercury - tensile conductor to measuring melted mercury.",
+  "judgment": "grammar error"
+ },
+ {
+  "id": 86,
+  "condition": "old_24_minus",
+  "sentence": "Ferns are unique plants characterized by their roots, leaves, and flowers.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 95,
+  "condition": "old_24_minus",
+  "sentence": "Roots (noun plural) are like a regulation of the number relationship.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 115,
+  "condition": "old_24_minus",
+  "sentence": "A crystal is a solid with repetitive and regular atomic structures.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 307,
+  "condition": "old_24_minus",
+  "sentence": "Camouflage is the ability of an organism to blend in with its surroundings.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 104,
+  "condition": "base",
+  "sentence": "Sound waves are vibrations in a medium that travel along a path.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 78,
+  "condition": "new_24_minus",
+  "sentence": "Beavers can be found in North America, Europe, and Asia.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 142,
+  "condition": "base",
+  "sentence": "An airplane is a flying machine with wings that is used to move rapidly through the air.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 104,
+  "condition": "new_24_minus",
+  "sentence": "Sound waves are vibrations in the air that travel along a path from one place to another.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 233,
+  "condition": "old_24_minus",
+  "sentence": "Surfing involves riding on top of a wave; it can be done on glassy waves, water, and other rising and breaking waves.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 52,
+  "condition": "new_24_minus",
+  "sentence": "Rockets are vehicles that utilize powerful engines to propel themselves high above the ground in order to reach great heights and cover large distances.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 218,
+  "condition": "old_24_minus",
+  "sentence": "Animation, also known as motion graphics, is the art of creating and manipulating images and videos to create the illusion of movement.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 228,
+  "condition": "base",
+  "sentence": "Table tennis is an exciting sport that involves the pinching of a lightweight ball with a specialized table racquet.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 233,
+  "condition": "base",
+  "sentence": "Surfing involves riding and catching waves.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 98,
+  "condition": "old_24_minus",
+  "sentence": "Soil erosion refers to the wearing away and loss of soil from the surface due to various natural processes and human activities such as overgrazing, logging, mining, and construction.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 101,
+  "condition": "new_24_minus",
+  "sentence": "A spherical lens curves the light coming from object towards the context.",
+  "judgment": "grammar error"
+ },
+ {
+  "id": 270,
+  "condition": "old_24_minus",
+  "sentence": "Leather is a durable and breathable material that is often used for making shoes and other wearing apparel.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 156,
+  "condition": "base",
+  "sentence": "Airports in India function as hubs for international and domestic flights.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 101,
+  "condition": "base",
+  "sentence": "A lens is a transparent object that allows light to pass through while refracting and bending the light rays outwards.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 273,
+  "condition": "base",
+  "sentence": "\"AL\" stands for \"Alufen Ingoty Image\" (from \"Alumina Film\").",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 273,
+  "condition": "old_24_minus",
+  "sentence": "A metal commonly used in construction because it is lightweight and can be easily shaped into various forms.",
+  "judgment": "fragment"
+ },
+ {
+  "id": 294,
+  "condition": "old_24_minus",
+  "sentence": "Factories in OLAP servers produce direct link targets and the related Direct Links Query Language (DLQL) for request processing and viewing.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 196,
+  "condition": "old_24_minus",
+  "sentence": "Olive oil is primarily composed of monounsaturated fats.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 95,
+  "condition": "new_24_minus",
+  "sentence": "Roots (noun plural) are like a regulation of the number relationship.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 228,
+  "condition": "old_24_minus",
+  "sentence": "Table tennis is an exciting sport that involves the pinching of a lightweight ball with a specialized rubber racquet.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 270,
+  "condition": "new_24_minus",
+  "sentence": "Leather is a durable and breathable material often used for clothing and accessories.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 61,
+  "condition": "old_24_minus",
+  "sentence": "Penguins are flightless birds that live on the ice and face ice in their habitat.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 52,
+  "condition": "old_24_minus",
+  "sentence": "Rockets are vehicles that utilize powerful engines to propel themselves high above the Earth's surface and into space, allowing them to accelerate and climb up to Earth orbit.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 307,
+  "condition": "new_24_minus",
+  "sentence": "Camouflage is the ability of an organism to blend in with its surroundings.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 319,
+  "condition": "old_24_minus",
+  "sentence": "Reforestation is the establishment of new forests on previously undeveloped land by planting native trees and shrubs, followed by the natural regeneration of existing vegetation.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 236,
+  "condition": "new_24_minus",
+  "sentence": "Archery is a martial art that involves shooting arrows with the goal of scoring points on a stationary target, typically a flat surface.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 159,
+  "condition": "new_24_minus",
+  "sentence": "Cable cars are winched on and off.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 156,
+  "condition": "old_24_minus",
+  "sentence": "Airports in India function as hubs for international arrivals and departures.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 228,
+  "condition": "new_24_minus",
+  "sentence": "Table tennis is an exciting sport that involves the pinching of small balls with rackets and scoring in table tennis.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 117,
+  "condition": "new_24_minus",
+  "sentence": "Buoyance is the upward force exerted by objects due to the phenomenon of external fluid pressure on their surfaces.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 264,
+  "condition": "old_24_minus",
+  "sentence": "bricks are small, rectangular blocks used to build structures.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 270,
+  "condition": "base",
+  "sentence": "Leather is a durable and flexible material made from animal skin.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 264,
+  "condition": "new_24_minus",
+  "sentence": "bricks are small, rectangular, flat, building materials that form blocks used for construction projects.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 294,
+  "condition": "base",
+  "sentence": "Factories are used to instantiate and combine objects at runtime in some programming languages.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 61,
+  "condition": "base",
+  "sentence": "Penguins are flightless birds that live on the earth and look ice cream-like.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 78,
+  "condition": "base",
+  "sentence": "Beavers can be found in North America, Europe, and Asia, building large communal homes called lodges and damming rivers to create ponds.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 196,
+  "condition": "new_24_minus",
+  "sentence": "Olive oil is primarily composed of monounsaturated fats.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 273,
+  "condition": "new_24_minus",
+  "sentence": "A common metal used in a number of everyday objects and products such as cooking utensils, appliances, and building materials.",
+  "judgment": "fragment"
+ },
+ {
+  "id": 117,
+  "condition": "base",
+  "sentence": "Buoyancy is the upward force exerted on objects immersed in a fluid, preventing them from sinking.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 107,
+  "condition": "old_24_minus",
+  "sentence": "Inertia is the property of matter that makes it resistant to changes in its state of motion.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 145,
+  "condition": "old_24_minus",
+  "sentence": "Sailboats use matting to avoid damage.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 86,
+  "condition": "new_24_minus",
+  "sentence": "Ferns are unique plants characterized by their roots, leaves, and spores.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 107,
+  "condition": "base",
+  "sentence": "Inertia is the property of matter that makes it resist changes in motion.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 232,
+  "condition": "new_24_minus",
+  "sentence": "Skiing is a form of recreational downhill sliding, using skis.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 104,
+  "condition": "old_24_minus",
+  "sentence": "Sound waves are vibrations in the air that travel along a path from one place to another.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 307,
+  "condition": "base",
+  "sentence": "Camouflage is the ability of an organism to blend into its surrounding environment.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 264,
+  "condition": "base",
+  "sentence": "bricks are small, rectangular blocks used to build structures.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 250,
+  "condition": "new_24_minus",
+  "sentence": "Thermometers measure the temperature by using a mercury - filled diaphragm measuring melted mercury.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 98,
+  "condition": "base",
+  "sentence": "Soil erosion refers to the process by which soil nanoparticles are released from soil particles by means of mechanical deformation or chemical treatment.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 159,
+  "condition": "base",
+  "sentence": "Cable cars are elevated trains on cable segments.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 232,
+  "condition": "base",
+  "sentence": "Skiing is a recreational or competitive winter sports activity involving the use of skis to glide along snow-covered terrain, typically while facing downward.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 250,
+  "condition": "base",
+  "sentence": "You can use thermometers to measure body temperature.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 98,
+  "condition": "new_24_minus",
+  "sentence": "Soil erosion refers to the loss of sediment from nanoparticles in a solution or suspension by means of saltation or gravidation.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 107,
+  "condition": "new_24_minus",
+  "sentence": "Inertia is the property of matter that makes it resistant to changes in its state of motion.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 232,
+  "condition": "old_24_minus",
+  "sentence": "Skiing is a form of recreational downhill sliding down snow-covered terrain.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 102,
+  "condition": "new_24_minus",
+  "sentence": "Magnets are materials that attract ones that have ferromagnetic properties.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 93,
+  "condition": "base",
+  "sentence": "Algae are plant-like organisms that can thrive in both freshwater and seawater environments.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 159,
+  "condition": "old_24_minus",
+  "sentence": "Cable cars are winched on and off.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 319,
+  "condition": "new_24_minus",
+  "sentence": "Reforestation is the establishment of new forests on previously undeveloped land by planting native trees and shrubs, followed by the natural regeneration of existing ecosystems.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 101,
+  "condition": "old_24_minus",
+  "sentence": "A spherical lens can be efficiently used to control the ray's differentiation.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 314,
+  "condition": "base",
+  "sentence": "Hydroelectric power is the form of innovation, technology, firmware, and hardware that converts flowing water (hydro) into electricity via the use of a waterfall.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 115,
+  "condition": "new_24_minus",
+  "sentence": "A crystal is a solid with repetitive and regular atomic structures.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 236,
+  "condition": "old_24_minus",
+  "sentence": "Archery is a martial art that involves shooting arrows with power, precision, and skill.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 314,
+  "condition": "new_24_minus",
+  "sentence": "Hydroelectric power is a form of renewable energy that uses the power of flowing water to generate electricity.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 93,
+  "condition": "old_24_minus",
+  "sentence": "Algae are plant-like organisms that can thrive in both freshwater and seawater environments.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 209,
+  "condition": "new_24_minus",
+  "sentence": "Melody refers to the rhythmic arrangement and melodic structure of a melody in music.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 209,
+  "condition": "old_24_minus",
+  "sentence": "Melody is the basic rhythmic structure and melodic contour of a melody in music.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 78,
+  "condition": "old_24_minus",
+  "sentence": "Beavers can be found in North America, primarily in the wooded regions of the Cincinnati and Ohio River Valley.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 294,
+  "condition": "new_24_minus",
+  "sentence": "Factories are used to instantiate and combine objects at runtime in some programming languages.",
+  "judgment": "acceptable syntax"
+ },
+ {
+  "id": 218,
+  "condition": "new_24_minus",
+  "sentence": "Animation, the art of creating the illusion of movement by capturing and manipulating static images.",
+  "judgment": "fragment"
+ },
+ {
+  "id": 95,
+  "condition": "base",
+  "sentence": "Roots are essential to plants because they anchor the plant to the ground and absorb water and nutrients from the soil.",
+  "judgment": "acceptable syntax"
+ }
+]

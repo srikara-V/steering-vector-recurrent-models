@@ -1,0 +1,18 @@
+{
+  "model": "tomg-group-umd/huginn-0125",
+  "revision": "bb6621b65e90b6a4b9b29ef88dc83866d450470c",
+  "max_depth": 64,
+  "dtype": "bfloat16",
+  "seed": 4271,
+  "train_pairs": 128,
+  "heldout_pairs": 32,
+  "max_response_tokens": 220,
+  "max_prompt_tokens": 320,
+  "batch_size": 2,
+  "validation_questions": 16,
+  "validation_depths": [8, 32, 64],
+  "validation_relative_strength": 0.15,
+  "random_seeds": [6201, 6202],
+  "bootstrap_repeats": 2000,
+  "min_norm": 1e-8
+}
