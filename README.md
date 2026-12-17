@@ -61,7 +61,7 @@ python -m unittest discover -s tests -v                # fast, CPU, no download
 GPU work runs on [Modal](https://modal.com). Install the client (`pip install modal`), authenticate (`modal setup`), then from the repository root:
 
 ```sh
-modal run experiments/alignment_tax/modal_app.py      # cache checkpoint, smoke, parity, week-1 checks
+modal run experiments/alignment_tax/modal_app.py::main  # cache checkpoint, smoke, parity, week-1 checks
 ```
 
 The app uses the volume `huginn-alignment-tax` for the Hugging Face cache and results. On a local GPU the same checks are `python -m recurrent_steering --device cuda:0 smoke` and `python -m recurrent_steering.verify_upstream --device cuda:0`.
