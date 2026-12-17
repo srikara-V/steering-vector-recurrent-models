@@ -662,6 +662,30 @@ modal run experiments/alignment_tax/modal_app.py::run_embed --run-name embed-pil
 modal run experiments/alignment_tax/modal_app.py::run_embed --run-name embed-v1 --config embed
 ```
 
+#### Result (`embed-v1`): steering e is about half as selective as a plain vector, at every depth
+
+1.57 L4-hours in the parts (estimate 1.6); the longest part took 11 minutes. Report: `results/embed-v1/report.json`, `fig_embed.png`. **Check: exact** (the three reference runs equal `grid-v1` stage 1, maximum difference 0).
+
+| r | 4 † | 8 | 16 | 32 | 64 |
+|---|---|---|---|---|---|
+| Steering e: mean S (95% CI) | 0.66 (0.64–0.69) | 0.58 (0.54–0.62) | 0.54 (0.48–0.62) | 0.55 (0.48–0.64) | 0.53 (0.46–0.61) |
+| α_e defined | 0.16, 0.32 | 0.04–0.32 | all five | all five | all five |
+| Persistent (state, `grid-v1`) | 0.89 | 0.96 | 1.05 | 1.03 | 1.02 |
+
+† fails `grid-v1`'s rule. G is within 0.03 of S throughout.
+
+**Criterion 1 (S rises with r): not supported.** The trend r = 8 → 64 is −0.09 (−0.20 to +0.04), which includes 0. Its point estimate is negative only because more of the small α_e values, which have the lowest S, become defined at r ≥ 16. At fixed α_e, S is flat from r = 8 on (α_e = 0.16: 0.59, 0.64, 0.63, 0.63; α_e = 0.32: 0.62, 0.66, 0.65, 0.65), and ΔB and ΔC hardly change from r = 16 on: the loop settles under the changed input as it does under persistent steering.
+
+**Criterion 2 (against a plain vector): below 1.** S = 0.55 (0.48–0.64) at r = 32 and 0.53 (0.46–0.61) at r = 64. Per α_e at r = 32: 0.41, 0.52, 0.57, 0.63, 0.65 for α_e = 0.01 … 0.32 (all CIs below 1). In reference units, steering e at α_e ≥ 0.16 is like α_B ≈ 0.83–0.86 α_e of steering for α_C ≈ 1.32 α_e of damage.
+
+**Criterion 3 (against persistent, descriptive).** Persistent steering of the state is about twice as selective (1.02–1.05 against 0.53–0.55 at r ≥ 16). Steering e matches *open* persistent steering instead (WP2: S = 0.56–0.66, α_B ≈ α, α_C ≈ 1.5α). Both are pushes processed only by the loop, without a final push straight into the coda. This holds although the two enter the core in nearly orthogonal directions (cos(W_e u, W_s v̂_32) = −0.008). The random e-direction does damage at α_C ≈ 1.05 α_e at α_e = 0.32 (learned: 1.32) and almost no steering.
+
+**Reading.** Steering the loop's input does not let recurrence repair damage. Like every loop-processed push measured in these follow-ups, it is less selective than a plain vector, and more depth does not change that. The selectivity gains found elsewhere (refusal propensity's persistent S ≈ 1.2–1.4, sentiment's short windows at ≈ 1.15) need a push near the end of the loop. This weakens WP3's context-dependence finding as a route to *better* steering: the loop's context-dependent processing exists, but on its own it costs selectivity. A caveat: the e-space CAA vector is weak (AUROC 0.77), so a better e-direction could do better. The comparison with open persistent suggests that the loop's processing, not the direction, sets the ceiling.
+
+### Follow-up budget
+
+In the parts: WP1 3.48 (stage 1 0.69, stage 2 2.79), WP2 2.22, WP3 0.67 (diagnostics 0.55, mean-δ 0.12), WP4 1.75 (pilot 0.18, main 1.57). **Total 8.1 L4-hours of the 10** (about 8.5 with model loading). Not run, for lack of budget or because the brief made it optional: the WP2 window and WP3 diagnostics for refusal propensity (about 1.9 and 0.7 L4-hours). Those are the natural next runs, since refusal is the behavior where persistent S > 1.
+
 ## Data
 
 `python experiments/alignment_tax/prepare_data.py` builds `data/` deterministically (seed 20261216); a rebuild reproduces the file hashes in `data/manifest.json`. The splits are frozen: do not re-draw them after seeing results.
