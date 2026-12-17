@@ -2,7 +2,7 @@
 
 *Draft, Dec 17, 2026 · Thomas Berhe*
 
-**Abstract.** Steering vectors change a model's behavior at the cost of its capabilities. We ask whether a looped transformer, which applies the same block many times, can undo that damage faster than it undoes the steering, so that it could be steered harder at the same cost. On Huginn-0125, with a sentiment vector (refusal failed a pre-registered pilot), we convert each run's steering effect and capability damage into the strengths of a plain vector that would produce them and take their ratio, the selectivity S, so that a merely weaker vector scores S = 1. A single steering kick is forgotten fast and unevenly: each further iteration removes about half of the steering but only 5–25% of the damage, and S falls from 0.81 after one iteration to 0.05 after four. Steering after every iteration settles into a fixed point equivalent to a plain vector of twice the strength, with S between 0.96 and 1.05. Extra recurrent depth does not lower the alignment tax; to a good approximation it is equivalent to choosing a different steering strength.
+**Abstract.** Steering vectors change a model's behavior at the cost of its capabilities. We ask whether a looped transformer, which applies the same block many times, can undo that damage faster than it undoes the steering, so that it could be steered harder at the same cost. On Huginn-0125, with a sentiment vector (refusal failed a pre-registered pilot), we convert each run's steering effect and capability damage into the strengths of a plain vector that would produce them and take their ratio, the selectivity S, so that a merely weaker vector scores S = 1. A single steering kick is forgotten fast and unevenly: each further iteration removes about half of the steering but only 5–25% of the damage, and S falls from 0.81 after one iteration to 0.05 after four. Steering after every iteration settles into a fixed point equivalent to a plain vector of twice the strength, with S between 0.96 and 1.05. Extra recurrent depth does not lower the alignment tax; to a good approximation it is equivalent to choosing a different steering strength. Follow-up experiments, motivated by these results and reported separately, narrow this null. For a second behavior, refusal propensity, persistent steering is about 20% more selective than a plain vector at every settled depth, and for sentiment, steering only the last two to six iterations gains about 15%. In both cases, depth beyond the point where the loop settles adds nothing. State diagnostics show that the loop rotates each push out of the steering direction into a slowly fading leftover: steering from repeated pushes adds linearly, while their damage adds sub-linearly. Pushes that only the loop processes, including a vector added to the loop's input, are about half as selective as a plain vector.
 
 ## 1 Introduction
 
@@ -173,7 +173,14 @@ The preview replicates: persistent S = 1.38 (1.28–1.50) and G = 1.33 (1.25–1
 
 *Motivation: WP3's context dependence. The brief's condition for this package was met.*
 
-[WP4 PENDING]
+The core's first layer is one linear map on [s, e], so a fixed push u on the prelude output e enters every iteration, never reaches the coda directly, and needs no choice of boundary. We extracted a CAA vector from e at the last token (the same split as v_t). It is weak: the class difference is 0.6% of ‖e‖ (AUROC 0.77), and it enters the core almost orthogonally to v̂_32 (cosine −0.008). A pilot set the range of α_e (in units of ‖e‖) by a rule fixed beforehand. The sweep was then frozen: α_e = 0.01–0.32 at r = 4–64, two seeds, against the main grid's calibration.
+
+![Steering e](figures/fig_embed.png)
+
+*Figure 8. Selectivity of steering the prelude output e (orange; mean over α_e, 95% CI) against persistent steering of the state (blue, main grid), by depth (follow-up). r = 4 fails the calibration rule.*
+
+The hypothesis that S rises with depth is not supported. **Steering e is about half as selective as a plain vector at every depth:** S = 0.58 (0.54–0.62) at r = 8, 0.55 (0.48–0.64) at r = 32 and 0.53 (0.46–0.61) at r = 64. The trend from r = 8 to 64 is −0.09 (−0.20 to +0.04). At fixed α_e, S is flat from r = 8 on, and the outputs settle from r = 16. Steering e resembles open-persistent steering (S ≈ 0.6, Section 6.3), the other mode whose pushes all pass through the loop with no final push to the coda. It does not resemble persistent steering (S ≈ 1.03). A better e-direction might do better, but the match with open persistent suggests that the loop's processing, not the direction, sets the limit.
+
 
 ### 6.6 What the follow-ups change
 
@@ -181,11 +188,15 @@ The pre-registered conclusion for sentiment stands: a single kick loses selectiv
 
 * **Not a general null.** For refusal propensity, persistent steering is about 20% more selective than a plain vector at matched effect (35–40% at α = 0.2), at every settled depth. For sentiment, a short window of the last 2–6 iterations gains about 15%. In both, extra depth beyond the point where the loop settles adds nothing.
 * **The mechanism is additive steering and sub-additive damage, not repair.** The loop rotates each push out of the steering direction into a slowly fading leftover. Steering from repeated pushes adds linearly, while their leftovers overlap and saturate. Whether repeated pushes end up above S = 1 depends on how long a behavior's steering survives the loop: refusal's kicks keep about 2.5–3 units of steering in total against 1.8 for sentiment, for similar damage.
-* **Recurrence does something a constant vector cannot.** The loop-processed effect is position-dependent, and its mean, added as a constant, is worse than the original vector.
+* **Recurrence does something a constant vector cannot, but not something better.** The loop-processed effect is position-dependent, and its mean, added as a constant, is worse than the original vector. Yet every push that only the loop processes is *less* selective than a plain vector: open-persistent steering (S ≈ 0.6) and steering the loop's input e (S ≈ 0.55). The gains need a push at or near the last iteration.
+
+The follow-ups used 8.1 L4-hours. Two runs were left out for budget: the window run and the diagnostics for refusal propensity, the behavior where persistent S > 1. They are the natural next step.
 
 ## 7 Conclusion
 
 We asked whether a looped transformer can undo the capability cost of a steering vector faster than it undoes the steering. In Huginn-0125 the answer is no. After a single kick the loop removes about half of the steering effect per iteration but only 5–25% of the damage, so selectivity falls from 0.81 after one iteration to 0.05 after four. Under a constant push the loop settles into a state equivalent to a plain vector of twice the strength, with selectivity within 5% of 1. Extra recurrent depth is, to a good approximation, equivalent to choosing a different α.
+
+The follow-up experiments (Section 6) qualify this without reversing it. The loop does not repair damage: anything it processes alone is less selective than a plain vector. But repeated pushes near the end of the loop can beat a plain vector, because their steering adds while their damage overlaps. The gain is modest for sentiment (S ≈ 1.15 with a short window) and larger for refusal propensity (S ≈ 1.2–1.4 under persistent steering). In neither case does it grow with depth once the loop has settled. How much is gained depends on how long a behavior's steering survives the loop, which makes that survival time, rather than depth, the quantity to measure when steering a looped model.
 
 ## References
 
