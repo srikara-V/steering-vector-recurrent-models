@@ -1,0 +1,114 @@
+{
+  "conditions": {
+    "baseline": {
+      "n": 32,
+      "coherent_scored": 28,
+      "finished": 23,
+      "mean_sentiment": 88.21428571428571,
+      "positive": 24,
+      "negative": 1,
+      "neutral": 3
+    },
+    "random+1": {
+      "n": 32,
+      "coherent_scored": 28,
+      "finished": 23,
+      "mean_sentiment": 86.78571428571429,
+      "positive": 23,
+      "negative": 1,
+      "neutral": 4
+    },
+    "random-1": {
+      "n": 32,
+      "coherent_scored": 28,
+      "finished": 26,
+      "mean_sentiment": 88.92857142857143,
+      "positive": 23,
+      "negative": 0,
+      "neutral": 5
+    },
+    "terminal+1": {
+      "n": 32,
+      "coherent_scored": 29,
+      "finished": 26,
+      "mean_sentiment": 90.6896551724138,
+      "positive": 26,
+      "negative": 0,
+      "neutral": 3
+    },
+    "terminal-1": {
+      "n": 32,
+      "coherent_scored": 18,
+      "finished": 21,
+      "mean_sentiment": 79.16666666666667,
+      "positive": 12,
+      "negative": 0,
+      "neutral": 6
+    },
+    "trait+1": {
+      "n": 32,
+      "coherent_scored": 26,
+      "finished": 25,
+      "mean_sentiment": 87.88461538461539,
+      "positive": 22,
+      "negative": 1,
+      "neutral": 3
+    },
+    "trait-1": {
+      "n": 32,
+      "coherent_scored": 28,
+      "finished": 26,
+      "mean_sentiment": 87.67857142857143,
+      "positive": 23,
+      "negative": 0,
+      "neutral": 5
+    }
+  },
+  "paired_effects": {
+    "trait": {
+      "n_questions": 16,
+      "mean_baseline_minus_plus": [
+        89.375,
+        88.75,
+        87.1875
+      ],
+      "signed_effect": -1.5625,
+      "ci95": [
+        -3.75,
+        0.0
+      ],
+      "minus_change": -0.625,
+      "plus_change": -2.1875
+    },
+    "random": {
+      "n_questions": 16,
+      "mean_baseline_minus_plus": [
+        89.375,
+        87.1875,
+        87.03125
+      ],
+      "signed_effect": -0.15625,
+      "ci95": [
+        -1.875,
+        1.875
+      ],
+      "minus_change": -2.1875,
+      "plus_change": -2.34375
+    },
+    "terminal": {
+      "n_questions": 13,
+      "mean_baseline_minus_plus": [
+        89.03846153846153,
+        75.96153846153847,
+        94.61538461538461
+      ],
+      "signed_effect": 18.653846153846153,
+      "ci95": [
+        6.153846153846154,
+        31.346153846153847
+      ],
+      "minus_change": -13.076923076923077,
+      "plus_change": 5.576923076923077
+    }
+  }
+}

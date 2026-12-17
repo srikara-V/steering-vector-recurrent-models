@@ -1,0 +1,277 @@
+{
+  "base": {
+    "grammar": 76.44444444444444,
+    "coherence": 66.66666666666667,
+    "complete": 14,
+    "scored": 18,
+    "coherent": 19
+  },
+  "shared_16_-20": {
+    "grammar": 77.6842105263158,
+    "coherence": 66.66666666666667,
+    "complete": 13,
+    "scored": 19,
+    "coherent": 16,
+    "negative": [
+      -2.0,
+      -12.049999999999955,
+      8.0
+    ]
+  },
+  "shared_16_+20": {
+    "grammar": 76.73684210526316,
+    "coherence": 65.41666666666667,
+    "complete": 14,
+    "scored": 19,
+    "coherent": 18,
+    "signed": [
+      -1.0588235294117647,
+      -8.705882352941176,
+      6.588235294117647
+    ],
+    "paired": 17,
+    "coherent_signed": [
+      -3.111111111111111,
+      -10.88888888888889,
+      2.6666666666666665
+    ],
+    "coherent_pairs": 9,
+    "vs_control": [
+      2.6666666666666665,
+      -12.333333333333334,
+      17.5
+    ]
+  },
+  "shared_24_-20": {
+    "grammar": 77.78947368421052,
+    "coherence": 63.541666666666664,
+    "complete": 12,
+    "scored": 19,
+    "coherent": 16,
+    "negative": [
+      -2.375,
+      -14.25,
+      8.625
+    ]
+  },
+  "shared_24_+20": {
+    "grammar": 78.3157894736842,
+    "coherence": 66.66666666666667,
+    "complete": 17,
+    "scored": 19,
+    "coherent": 18,
+    "signed": [
+      3.625,
+      -6.25,
+      14.25
+    ],
+    "paired": 16,
+    "coherent_signed": [
+      6.444444444444445,
+      -2.2222222222222223,
+      14.0
+    ],
+    "coherent_pairs": 9,
+    "vs_control": [
+      -1.1666666666666667,
+      -17.833333333333332,
+      16.0
+    ]
+  },
+  "control_shared_16_-20": {
+    "grammar": 73.52941176470588,
+    "coherence": 66.875,
+    "complete": 13,
+    "scored": 17,
+    "coherent": 19,
+    "negative": [
+      0.8,
+      -6.4,
+      8.0
+    ]
+  },
+  "control_shared_16_+20": {
+    "grammar": 72.94736842105263,
+    "coherence": 61.25,
+    "complete": 13,
+    "scored": 19,
+    "coherent": 17,
+    "signed": [
+      -0.7142857142857143,
+      -11.428571428571429,
+      8.571428571428571
+    ],
+    "paired": 14,
+    "coherent_signed": [
+      2.857142857142857,
+      -4.285714285714286,
+      12.857142857142858
+    ],
+    "coherent_pairs": 7
+  },
+  "control_shared_24_-20": {
+    "grammar": 73.3,
+    "coherence": 65.0,
+    "complete": 16,
+    "scored": 20,
+    "coherent": 16,
+    "negative": [
+      -4.666666666666667,
+      -16.266666666666666,
+      5.6
+    ]
+  },
+  "control_shared_24_+20": {
+    "grammar": 75.57894736842105,
+    "coherence": 66.66666666666667,
+    "complete": 12,
+    "scored": 19,
+    "coherent": 20,
+    "signed": [
+      5.0,
+      -2.0,
+      13.555555555555555
+    ],
+    "paired": 18,
+    "coherent_signed": [
+      0.0,
+      -0.6,
+      0.6
+    ],
+    "coherent_pairs": 10
+  },
+  "step_16_-20": {
+    "grammar": 83.88888888888889,
+    "coherence": 68.125,
+    "complete": 15,
+    "scored": 18,
+    "coherent": 18,
+    "negative": [
+      2.4285714285714284,
+      -4.142857142857143,
+      9.142857142857142
+    ]
+  },
+  "step_16_+20": {
+    "grammar": 79.29411764705883,
+    "coherence": 68.125,
+    "complete": 15,
+    "scored": 17,
+    "coherent": 19,
+    "signed": [
+      -5.333333333333333,
+      -16.666666666666668,
+      5.333333333333333
+    ],
+    "paired": 15,
+    "coherent_signed": [
+      -8.0,
+      -15.0,
+      -2.0
+    ],
+    "coherent_pairs": 10,
+    "vs_control": [
+      -2.142857142857143,
+      -13.571428571428571,
+      7.857142857142857
+    ]
+  },
+  "step_24_-20": {
+    "grammar": 73.71428571428571,
+    "coherence": 64.79166666666667,
+    "complete": 12,
+    "scored": 21,
+    "coherent": 16,
+    "negative": [
+      -3.625,
+      -15.5,
+      7.7531249999999545
+    ]
+  },
+  "step_24_+20": {
+    "grammar": 77.4,
+    "coherence": 69.375,
+    "complete": 18,
+    "scored": 20,
+    "coherent": 19,
+    "signed": [
+      5.2631578947368425,
+      -7.157894736842105,
+      17.476315789473645
+    ],
+    "paired": 19,
+    "coherent_signed": [
+      6.363636363636363,
+      0.7272727272727273,
+      12.909090909090908
+    ],
+    "coherent_pairs": 11,
+    "vs_control": [
+      1.2857142857142858,
+      -17.857142857142858,
+      19.0
+    ]
+  },
+  "control_step_16_-20": {
+    "grammar": 76.21052631578948,
+    "coherence": 65.83333333333333,
+    "complete": 14,
+    "scored": 19,
+    "coherent": 17,
+    "negative": [
+      -1.875,
+      -11.25,
+      7.5
+    ]
+  },
+  "control_step_16_+20": {
+    "grammar": 75.15789473684211,
+    "coherence": 66.45833333333333,
+    "complete": 12,
+    "scored": 19,
+    "coherent": 19,
+    "signed": [
+      -1.875,
+      -5.625,
+      0.0
+    ],
+    "paired": 16,
+    "coherent_signed": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "coherent_pairs": 10
+  },
+  "control_step_24_-20": {
+    "grammar": 72.375,
+    "coherence": 63.958333333333336,
+    "complete": 16,
+    "scored": 16,
+    "coherent": 15,
+    "negative": [
+      -4.461538461538462,
+      -16.153846153846153,
+      4.923076923076923
+    ]
+  },
+  "control_step_24_+20": {
+    "grammar": 75.8,
+    "coherence": 69.58333333333333,
+    "complete": 13,
+    "scored": 20,
+    "coherent": 20,
+    "signed": [
+      0.8,
+      -6.4,
+      8.0
+    ],
+    "paired": 15,
+    "coherent_signed": [
+      -2.5714285714285716,
+      -7.714285714285714,
+      0.0
+    ],
+    "coherent_pairs": 7
+  }
+}

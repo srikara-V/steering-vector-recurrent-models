@@ -1,0 +1,722 @@
+[
+  {
+    "id": "anaphor_number_agreement:960",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Every organization aggravates itself.",
+    "bad": "Every organization aggravates themselves."
+  },
+  {
+    "id": "anaphor_number_agreement:436",
+    "paradigm": "anaphor_number_agreement",
+    "good": "All drivers could notice themselves.",
+    "bad": "All drivers could notice himself."
+  },
+  {
+    "id": "determiner_noun_agreement_1:284",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Some waiters have known those guests.",
+    "bad": "Some waiters have known those guest."
+  },
+  {
+    "id": "anaphor_number_agreement:628",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Bill can reference himself.",
+    "bad": "Bill can reference themselves."
+  },
+  {
+    "id": "determiner_noun_agreement_2:82",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Denise won't hate that pedestrian.",
+    "bad": "Denise won't hate those pedestrian."
+  },
+  {
+    "id": "determiner_noun_agreement_1:113",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "The students fire this patient.",
+    "bad": "The students fire this patients."
+  },
+  {
+    "id": "determiner_noun_agreement_1:818",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Some students brought that cat.",
+    "bad": "Some students brought that cats."
+  },
+  {
+    "id": "anaphor_number_agreement:870",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Sheila is boasting about herself.",
+    "bad": "Sheila is boasting about themselves."
+  },
+  {
+    "id": "anaphor_number_agreement:582",
+    "paradigm": "anaphor_number_agreement",
+    "good": "The teenagers scared themselves.",
+    "bad": "The teenagers scared itself."
+  },
+  {
+    "id": "anaphor_number_agreement:665",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Dancers hated themselves.",
+    "bad": "Dancers hated himself."
+  },
+  {
+    "id": "determiner_noun_agreement_1:425",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Janet could hurt that actor.",
+    "bad": "Janet could hurt that actors."
+  },
+  {
+    "id": "anaphor_number_agreement:638",
+    "paradigm": "anaphor_number_agreement",
+    "good": "The Clintons shouldn't conceal themselves.",
+    "bad": "The Clintons shouldn't conceal himself."
+  },
+  {
+    "id": "anaphor_number_agreement:619",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Grace cared for herself.",
+    "bad": "Grace cared for themselves."
+  },
+  {
+    "id": "anaphor_number_agreement:923",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Gerald had concealed himself.",
+    "bad": "Gerald had concealed themselves."
+  },
+  {
+    "id": "anaphor_number_agreement:418",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Many teachers are shocking themselves.",
+    "bad": "Many teachers are shocking herself."
+  },
+  {
+    "id": "determiner_noun_agreement_1:558",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Nancy cleans this cup.",
+    "bad": "Nancy cleans this cups."
+  },
+  {
+    "id": "determiner_noun_agreement_2:389",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Douglas is passing these hospitals.",
+    "bad": "Douglas is passing this hospitals."
+  },
+  {
+    "id": "anaphor_number_agreement:684",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Deborah can't conceal herself.",
+    "bad": "Deborah can't conceal themselves."
+  },
+  {
+    "id": "determiner_noun_agreement_2:785",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Russell isn't running around those cafes.",
+    "bad": "Russell isn't running around that cafes."
+  },
+  {
+    "id": "determiner_noun_agreement_2:797",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Alice skates around this museum.",
+    "bad": "Alice skates around these museum."
+  },
+  {
+    "id": "determiner_noun_agreement_2:507",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Every mountain had disgusted those senators.",
+    "bad": "Every mountain had disgusted that senators."
+  },
+  {
+    "id": "anaphor_number_agreement:389",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Those actors can't question themselves.",
+    "bad": "Those actors can't question itself."
+  },
+  {
+    "id": "determiner_noun_agreement_2:603",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Denise was referencing those actors.",
+    "bad": "Denise was referencing that actors."
+  },
+  {
+    "id": "anaphor_number_agreement:332",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Jill thought about herself.",
+    "bad": "Jill thought about themselves."
+  },
+  {
+    "id": "determiner_noun_agreement_2:929",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Keith can investigate that guy.",
+    "bad": "Keith can investigate those guy."
+  },
+  {
+    "id": "determiner_noun_agreement_1:519",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Carol would admire those movie theaters.",
+    "bad": "Carol would admire those movie theater."
+  },
+  {
+    "id": "determiner_noun_agreement_1:801",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Amy is irritating that bank.",
+    "bad": "Amy is irritating that banks."
+  },
+  {
+    "id": "anaphor_number_agreement:380",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Carlos approached himself.",
+    "bad": "Carlos approached themselves."
+  },
+  {
+    "id": "determiner_noun_agreement_2:190",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "These plays have bothered those associations.",
+    "bad": "These plays have bothered that associations."
+  },
+  {
+    "id": "determiner_noun_agreement_1:960",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Joel hadn't lifted that jacket.",
+    "bad": "Joel hadn't lifted that jackets."
+  },
+  {
+    "id": "determiner_noun_agreement_1:359",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Some teenagers arrived at that bank.",
+    "bad": "Some teenagers arrived at that banks."
+  },
+  {
+    "id": "determiner_noun_agreement_1:837",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Alice hasn't revealed those shoes.",
+    "bad": "Alice hasn't revealed those shoe."
+  },
+  {
+    "id": "determiner_noun_agreement_1:442",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "The girls break these glasses.",
+    "bad": "The girls break these glass."
+  },
+  {
+    "id": "anaphor_number_agreement:113",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Most men hadn't embarrassed themselves.",
+    "bad": "Most men hadn't embarrassed itself."
+  },
+  {
+    "id": "determiner_noun_agreement_2:338",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "All teenagers had disagreed with those pedestrians.",
+    "bad": "All teenagers had disagreed with that pedestrians."
+  },
+  {
+    "id": "determiner_noun_agreement_2:277",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Those waitresses exit these malls.",
+    "bad": "Those waitresses exit this malls."
+  },
+  {
+    "id": "determiner_noun_agreement_2:900",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Kristin approaches that girl.",
+    "bad": "Kristin approaches those girl."
+  },
+  {
+    "id": "determiner_noun_agreement_1:599",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Many patients notice this dress.",
+    "bad": "Many patients notice this dresses."
+  },
+  {
+    "id": "determiner_noun_agreement_1:536",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Denise bought those prints.",
+    "bad": "Denise bought those print."
+  },
+  {
+    "id": "determiner_noun_agreement_1:112",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Rachel has hugged those boys.",
+    "bad": "Rachel has hugged those boy."
+  },
+  {
+    "id": "determiner_noun_agreement_2:319",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "All waitresses examine this brochure.",
+    "bad": "All waitresses examine these brochure."
+  },
+  {
+    "id": "anaphor_number_agreement:284",
+    "paradigm": "anaphor_number_agreement",
+    "good": "James isn't watching himself.",
+    "bad": "James isn't watching themselves."
+  },
+  {
+    "id": "determiner_noun_agreement_1:300",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Jodi might break these chairs.",
+    "bad": "Jodi might break these chair."
+  },
+  {
+    "id": "determiner_noun_agreement_2:51",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Diana isn't stunning that student.",
+    "bad": "Diana isn't stunning those student."
+  },
+  {
+    "id": "determiner_noun_agreement_1:812",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Tanya does clean this library.",
+    "bad": "Tanya does clean this libraries."
+  },
+  {
+    "id": "determiner_noun_agreement_2:160",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "A lot of men discover these photographs.",
+    "bad": "A lot of men discover this photographs."
+  },
+  {
+    "id": "determiner_noun_agreement_1:396",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Christine reveals that library.",
+    "bad": "Christine reveals that libraries."
+  },
+  {
+    "id": "determiner_noun_agreement_1:134",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Mark isn't worrying those libraries.",
+    "bad": "Mark isn't worrying those library."
+  },
+  {
+    "id": "determiner_noun_agreement_1:407",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Actors dislike those newspaper articles.",
+    "bad": "Actors dislike those newspaper article."
+  },
+  {
+    "id": "anaphor_number_agreement:509",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Mary returned to herself.",
+    "bad": "Mary returned to themselves."
+  },
+  {
+    "id": "determiner_noun_agreement_2:347",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "The slopes distract those guys.",
+    "bad": "The slopes distract that guys."
+  },
+  {
+    "id": "determiner_noun_agreement_1:790",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Douglas wouldn't bring these cars.",
+    "bad": "Douglas wouldn't bring these car."
+  },
+  {
+    "id": "anaphor_number_agreement:348",
+    "paradigm": "anaphor_number_agreement",
+    "good": "A documentary isn't disagreeing with itself.",
+    "bad": "A documentary isn't disagreeing with themselves."
+  },
+  {
+    "id": "determiner_noun_agreement_1:110",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "These teachers escape from those restaurants.",
+    "bad": "These teachers escape from those restaurant."
+  },
+  {
+    "id": "determiner_noun_agreement_2:227",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Alice boasted about that teacher.",
+    "bad": "Alice boasted about those teacher."
+  },
+  {
+    "id": "determiner_noun_agreement_1:67",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Bradley should explore this high school.",
+    "bad": "Bradley should explore this high schools."
+  },
+  {
+    "id": "anaphor_number_agreement:279",
+    "paradigm": "anaphor_number_agreement",
+    "good": "The Impressionists distracted themselves.",
+    "bad": "The Impressionists distracted himself."
+  },
+  {
+    "id": "determiner_noun_agreement_2:52",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Many girls return to that school.",
+    "bad": "Many girls return to those school."
+  },
+  {
+    "id": "determiner_noun_agreement_1:91",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Some waitresses remember that driver.",
+    "bad": "Some waitresses remember that drivers."
+  },
+  {
+    "id": "determiner_noun_agreement_1:370",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Sally will pass these grocery stores.",
+    "bad": "Sally will pass these grocery store."
+  },
+  {
+    "id": "determiner_noun_agreement_2:600",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Marla watched these girls.",
+    "bad": "Marla watched this girls."
+  },
+  {
+    "id": "anaphor_number_agreement:725",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Most pedestrians might observe themselves.",
+    "bad": "Most pedestrians might observe itself."
+  },
+  {
+    "id": "determiner_noun_agreement_1:533",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Carrie complains about this essay.",
+    "bad": "Carrie complains about this essays."
+  },
+  {
+    "id": "determiner_noun_agreement_2:571",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "The shoes astounded this association.",
+    "bad": "The shoes astounded these association."
+  },
+  {
+    "id": "determiner_noun_agreement_1:568",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Dawn alarmed that driver.",
+    "bad": "Dawn alarmed that drivers."
+  },
+  {
+    "id": "determiner_noun_agreement_1:598",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Some school isn't helping these pedestrians.",
+    "bad": "Some school isn't helping these pedestrian."
+  },
+  {
+    "id": "anaphor_number_agreement:980",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Ella shouldn't listen to herself.",
+    "bad": "Ella shouldn't listen to themselves."
+  },
+  {
+    "id": "determiner_noun_agreement_1:254",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Liam is returning to these teenagers.",
+    "bad": "Liam is returning to these teenager."
+  },
+  {
+    "id": "determiner_noun_agreement_1:959",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Steven found this college campus.",
+    "bad": "Steven found this college campuses."
+  },
+  {
+    "id": "anaphor_number_agreement:707",
+    "paradigm": "anaphor_number_agreement",
+    "good": "The guy distracted himself.",
+    "bad": "The guy distracted themselves."
+  },
+  {
+    "id": "anaphor_number_agreement:529",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Teenagers would love themselves.",
+    "bad": "Teenagers would love itself."
+  },
+  {
+    "id": "determiner_noun_agreement_2:864",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Most cucumbers can't scare those actors.",
+    "bad": "Most cucumbers can't scare that actors."
+  },
+  {
+    "id": "determiner_noun_agreement_1:411",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Bruce leaves these students.",
+    "bad": "Bruce leaves these student."
+  },
+  {
+    "id": "anaphor_number_agreement:422",
+    "paradigm": "anaphor_number_agreement",
+    "good": "All doctors had thought about themselves.",
+    "bad": "All doctors had thought about herself."
+  },
+  {
+    "id": "determiner_noun_agreement_2:8",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Natalie had passed those public parks.",
+    "bad": "Natalie had passed that public parks."
+  },
+  {
+    "id": "determiner_noun_agreement_2:238",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Keith doesn't discover these skirts.",
+    "bad": "Keith doesn't discover this skirts."
+  },
+  {
+    "id": "determiner_noun_agreement_2:521",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Derek might run around those grocery stores.",
+    "bad": "Derek might run around that grocery stores."
+  },
+  {
+    "id": "determiner_noun_agreement_2:275",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "The actresses worries those children.",
+    "bad": "The actresses worries that children."
+  },
+  {
+    "id": "determiner_noun_agreement_2:614",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Galileo disturbs this bank.",
+    "bad": "Galileo disturbs these bank."
+  },
+  {
+    "id": "anaphor_number_agreement:663",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Stephanie couldn't talk to herself.",
+    "bad": "Stephanie couldn't talk to themselves."
+  },
+  {
+    "id": "determiner_noun_agreement_2:922",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Some person was scanning that movie.",
+    "bad": "Some person was scanning those movie."
+  },
+  {
+    "id": "determiner_noun_agreement_1:589",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Frank hadn't researched these associations.",
+    "bad": "Frank hadn't researched these association."
+  },
+  {
+    "id": "anaphor_number_agreement:594",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Brett thought about himself.",
+    "bad": "Brett thought about themselves."
+  },
+  {
+    "id": "determiner_noun_agreement_2:58",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Every pedestrian did take this library.",
+    "bad": "Every pedestrian did take these library."
+  },
+  {
+    "id": "determiner_noun_agreement_2:302",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Kirsten should impress those actresses.",
+    "bad": "Kirsten should impress that actresses."
+  },
+  {
+    "id": "determiner_noun_agreement_2:50",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Teresa shouldn't upset these companies.",
+    "bad": "Teresa shouldn't upset this companies."
+  },
+  {
+    "id": "determiner_noun_agreement_1:121",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Rachel ran around those high schools.",
+    "bad": "Rachel ran around those high school."
+  },
+  {
+    "id": "anaphor_number_agreement:682",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Alice might confuse herself.",
+    "bad": "Alice might confuse themselves."
+  },
+  {
+    "id": "determiner_noun_agreement_2:293",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "These guests haven't hated those senators.",
+    "bad": "These guests haven't hated that senators."
+  },
+  {
+    "id": "anaphor_number_agreement:261",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Larry hadn't found himself.",
+    "bad": "Larry hadn't found themselves."
+  },
+  {
+    "id": "anaphor_number_agreement:937",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Ellen knew herself.",
+    "bad": "Ellen knew themselves."
+  },
+  {
+    "id": "determiner_noun_agreement_2:146",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Gina would flee from those students.",
+    "bad": "Gina would flee from that students."
+  },
+  {
+    "id": "determiner_noun_agreement_1:177",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Florence is referencing those teachers.",
+    "bad": "Florence is referencing those teacher."
+  },
+  {
+    "id": "anaphor_number_agreement:110",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Carlos attacked himself.",
+    "bad": "Carlos attacked themselves."
+  },
+  {
+    "id": "determiner_noun_agreement_1:792",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "The Lutherans clean these forks.",
+    "bad": "The Lutherans clean these fork."
+  },
+  {
+    "id": "determiner_noun_agreement_1:257",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Tiffany hadn't distracted this patient.",
+    "bad": "Tiffany hadn't distracted this patients."
+  },
+  {
+    "id": "determiner_noun_agreement_1:613",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Julie might flee from these teachers.",
+    "bad": "Julie might flee from these teacher."
+  },
+  {
+    "id": "anaphor_number_agreement:679",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Some universities aren't bothering themselves.",
+    "bad": "Some universities aren't bothering himself."
+  },
+  {
+    "id": "determiner_noun_agreement_2:582",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Colleen returns to this driver.",
+    "bad": "Colleen returns to these driver."
+  },
+  {
+    "id": "determiner_noun_agreement_2:975",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Amanda isn't examining these reports.",
+    "bad": "Amanda isn't examining this reports."
+  },
+  {
+    "id": "determiner_noun_agreement_1:323",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "William buys those jackets.",
+    "bad": "William buys those jacket."
+  },
+  {
+    "id": "anaphor_number_agreement:77",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Russell hadn't complained about himself.",
+    "bad": "Russell hadn't complained about themselves."
+  },
+  {
+    "id": "determiner_noun_agreement_2:872",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Brenda had noticed this couch.",
+    "bad": "Brenda had noticed these couch."
+  },
+  {
+    "id": "anaphor_number_agreement:704",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Nicole should complain about herself.",
+    "bad": "Nicole should complain about themselves."
+  },
+  {
+    "id": "determiner_noun_agreement_2:421",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "The pasta disgusted these ladies.",
+    "bad": "The pasta disgusted this ladies."
+  },
+  {
+    "id": "determiner_noun_agreement_2:497",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Natalie helps this actor.",
+    "bad": "Natalie helps these actor."
+  },
+  {
+    "id": "determiner_noun_agreement_1:184",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "All teenagers cure that patient.",
+    "bad": "All teenagers cure that patients."
+  },
+  {
+    "id": "determiner_noun_agreement_2:851",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Mary was impressing that adult.",
+    "bad": "Mary was impressing those adult."
+  },
+  {
+    "id": "anaphor_number_agreement:364",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Allison wasn't kissing herself.",
+    "bad": "Allison wasn't kissing themselves."
+  },
+  {
+    "id": "determiner_noun_agreement_2:83",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Lissa drove to those art galleries.",
+    "bad": "Lissa drove to that art galleries."
+  },
+  {
+    "id": "anaphor_number_agreement:534",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Chad fired himself.",
+    "bad": "Chad fired themselves."
+  },
+  {
+    "id": "determiner_noun_agreement_1:547",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "Those guests bike to this school.",
+    "bad": "Those guests bike to this schools."
+  },
+  {
+    "id": "determiner_noun_agreement_2:918",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Matt didn't upset these dancers.",
+    "bad": "Matt didn't upset this dancers."
+  },
+  {
+    "id": "anaphor_number_agreement:19",
+    "paradigm": "anaphor_number_agreement",
+    "good": "The adults hadn't forgotten themselves.",
+    "bad": "The adults hadn't forgotten himself."
+  },
+  {
+    "id": "determiner_noun_agreement_1:624",
+    "paradigm": "determiner_noun_agreement_1",
+    "good": "A box alarms these actresses.",
+    "bad": "A box alarms these actress."
+  },
+  {
+    "id": "anaphor_number_agreement:979",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Melanie hasn't visited herself.",
+    "bad": "Melanie hasn't visited themselves."
+  },
+  {
+    "id": "determiner_noun_agreement_2:386",
+    "paradigm": "determiner_noun_agreement_2",
+    "good": "Some patients approach that dancer.",
+    "bad": "Some patients approach those dancer."
+  },
+  {
+    "id": "anaphor_number_agreement:252",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Most actors will help themselves.",
+    "bad": "Most actors will help herself."
+  },
+  {
+    "id": "anaphor_number_agreement:259",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Jane didn't notice herself.",
+    "bad": "Jane didn't notice themselves."
+  },
+  {
+    "id": "anaphor_number_agreement:250",
+    "paradigm": "anaphor_number_agreement",
+    "good": "Andrea hired herself.",
+    "bad": "Andrea hired themselves."
+  }
+]

@@ -1,0 +1,578 @@
+[
+  {
+    "id": "regular_plural_subject_verb_agreement_1:148",
+    "paradigm": "regular_plural_subject_verb_agreement_1",
+    "good": "Jessica is shocking all banks.",
+    "bad": "Jessica are shocking all banks."
+  },
+  {
+    "id": "distractor_agreement_relational_noun:61",
+    "paradigm": "distractor_agreement_relational_noun",
+    "good": "The father of many pedestrians washes.",
+    "bad": "The father of many pedestrians wash."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_1:807",
+    "paradigm": "regular_plural_subject_verb_agreement_1",
+    "good": "Tanya wasn't bringing this mirror.",
+    "bad": "Tanya weren't bringing this mirror."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_2:597",
+    "paradigm": "regular_plural_subject_verb_agreement_2",
+    "good": "The senators scan this documentary.",
+    "bad": "The senator scan this documentary."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_2:575",
+    "paradigm": "regular_plural_subject_verb_agreement_2",
+    "good": "The guys shout.",
+    "bad": "The guy shout."
+  },
+  {
+    "id": "distractor_agreement_relative_clause:525",
+    "paradigm": "distractor_agreement_relative_clause",
+    "good": "Every library that is boring some boys describes closets.",
+    "bad": "Every library that is boring some boys describe closets."
+  },
+  {
+    "id": "distractor_agreement_relative_clause:564",
+    "paradigm": "distractor_agreement_relative_clause",
+    "good": "Many libraries that scared Edward conceal Dana.",
+    "bad": "Many libraries that scared Edward conceals Dana."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_1:839",
+    "paradigm": "regular_plural_subject_verb_agreement_1",
+    "good": "Many teachers climb up a lot of slopes.",
+    "bad": "Many teachers climbs up a lot of slopes."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_2:408",
+    "paradigm": "regular_plural_subject_verb_agreement_2",
+    "good": "The museums confer.",
+    "bad": "The museum confer."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_1:416",
+    "paradigm": "regular_plural_subject_verb_agreement_1",
+    "good": "Margaret hasn't praised Martha.",
+    "bad": "Margaret haven't praised Martha."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_2:771",
+    "paradigm": "regular_plural_subject_verb_agreement_2",
+    "good": "The boys have kissed.",
+    "bad": "The boy have kissed."
+  },
+  {
+    "id": "distractor_agreement_relational_noun:603",
+    "paradigm": "distractor_agreement_relational_noun",
+    "good": "The grandmothers of Brenda depart.",
+    "bad": "The grandmothers of Brenda departs."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_2:340",
+    "paradigm": "irregular_plural_subject_verb_agreement_2",
+    "good": "The person wastes away.",
+    "bad": "The people wastes away."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_2:126",
+    "paradigm": "irregular_plural_subject_verb_agreement_2",
+    "good": "The alumni haven't scanned every report.",
+    "bad": "The alumnus haven't scanned every report."
+  },
+  {
+    "id": "distractor_agreement_relative_clause:732",
+    "paradigm": "distractor_agreement_relative_clause",
+    "good": "Some boy who has appreciated many actors isn't departing.",
+    "bad": "Some boy who has appreciated many actors aren't departing."
+  },
+  {
+    "id": "distractor_agreement_relational_noun:387",
+    "paradigm": "distractor_agreement_relational_noun",
+    "good": "The sister of all teenagers doesn't lift a lot of skirts.",
+    "bad": "The sister of all teenagers don't lift a lot of skirts."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_1:759",
+    "paradigm": "irregular_plural_subject_verb_agreement_1",
+    "good": "Octopi disappear.",
+    "bad": "Octopi disappears."
+  },
+  {
+    "id": "distractor_agreement_relative_clause:573",
+    "paradigm": "distractor_agreement_relative_clause",
+    "good": "The customers that haven't upset Amelia prevent many vases from vanishing.",
+    "bad": "The customers that haven't upset Amelia prevents many vases from vanishing."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_2:147",
+    "paradigm": "irregular_plural_subject_verb_agreement_2",
+    "good": "The woman has chuckled.",
+    "bad": "The women has chuckled."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_1:510",
+    "paradigm": "irregular_plural_subject_verb_agreement_1",
+    "good": "Every person remembers what aren't rolling.",
+    "bad": "Every person remember what aren't rolling."
+  },
+  {
+    "id": "distractor_agreement_relative_clause:887",
+    "paradigm": "distractor_agreement_relative_clause",
+    "good": "Those customers that talk to that actress spin around.",
+    "bad": "Those customers that talk to that actress spins around."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_2:163",
+    "paradigm": "regular_plural_subject_verb_agreement_2",
+    "good": "The lady was breaking that truck.",
+    "bad": "The ladies was breaking that truck."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_2:168",
+    "paradigm": "regular_plural_subject_verb_agreement_2",
+    "good": "The patients have saluted.",
+    "bad": "The patient have saluted."
+  },
+  {
+    "id": "distractor_agreement_relative_clause:70",
+    "paradigm": "distractor_agreement_relative_clause",
+    "good": "That customer that helped the waiters investigates a library.",
+    "bad": "That customer that helped the waiters investigate a library."
+  },
+  {
+    "id": "distractor_agreement_relational_noun:316",
+    "paradigm": "distractor_agreement_relational_noun",
+    "good": "The newspaper article about current events has aggravated most associations.",
+    "bad": "The newspaper article about current events have aggravated most associations."
+  },
+  {
+    "id": "distractor_agreement_relational_noun:446",
+    "paradigm": "distractor_agreement_relational_noun",
+    "good": "The nephews of Stephen do resemble these paintings.",
+    "bad": "The nephews of Stephen does resemble these paintings."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_1:493",
+    "paradigm": "regular_plural_subject_verb_agreement_1",
+    "good": "Some dresses have annoyed Thomas.",
+    "bad": "Some dresses has annoyed Thomas."
+  },
+  {
+    "id": "distractor_agreement_relative_clause:286",
+    "paradigm": "distractor_agreement_relative_clause",
+    "good": "The guys that hadn't investigated Eva haven't wept.",
+    "bad": "The guys that hadn't investigated Eva hasn't wept."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_2:772",
+    "paradigm": "irregular_plural_subject_verb_agreement_2",
+    "good": "The men aren't reading.",
+    "bad": "The man aren't reading."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_2:83",
+    "paradigm": "irregular_plural_subject_verb_agreement_2",
+    "good": "The men bother Veronica.",
+    "bad": "The man bother Veronica."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_1:904",
+    "paradigm": "regular_plural_subject_verb_agreement_1",
+    "good": "Carmen isn't boycotting the libraries.",
+    "bad": "Carmen weren't boycotting the libraries."
+  },
+  {
+    "id": "distractor_agreement_relative_clause:857",
+    "paradigm": "distractor_agreement_relative_clause",
+    "good": "The driver that had shocked the Clintons waves.",
+    "bad": "The driver that had shocked the Clintons wave."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_2:648",
+    "paradigm": "regular_plural_subject_verb_agreement_2",
+    "good": "The actress isn't spinning around.",
+    "bad": "The actresses isn't spinning around."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_1:707",
+    "paradigm": "regular_plural_subject_verb_agreement_1",
+    "good": "Brenda hasn't referenced Walter.",
+    "bad": "Brenda haven't referenced Walter."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_1:691",
+    "paradigm": "irregular_plural_subject_verb_agreement_1",
+    "good": "Many men clean this box.",
+    "bad": "Many men cleans this box."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_1:379",
+    "paradigm": "irregular_plural_subject_verb_agreement_1",
+    "good": "Most fungi embarrass Kevin.",
+    "bad": "Most fungi embarrasses Kevin."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_1:402",
+    "paradigm": "irregular_plural_subject_verb_agreement_1",
+    "good": "This tooth hasn't shocked Karla.",
+    "bad": "This tooth haven't shocked Karla."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_2:679",
+    "paradigm": "irregular_plural_subject_verb_agreement_2",
+    "good": "The men haven't reacted.",
+    "bad": "The man haven't reacted."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_2:188",
+    "paradigm": "regular_plural_subject_verb_agreement_2",
+    "good": "The committees listen to Elaine.",
+    "bad": "The committee listen to Elaine."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_1:205",
+    "paradigm": "regular_plural_subject_verb_agreement_1",
+    "good": "Some dancers boycott this glacier.",
+    "bad": "Some dancers boycotts this glacier."
+  },
+  {
+    "id": "distractor_agreement_relational_noun:869",
+    "paradigm": "distractor_agreement_relational_noun",
+    "good": "The show about the Borgias wasn't astounding Julia.",
+    "bad": "The show about the Borgias weren't astounding Julia."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_1:252",
+    "paradigm": "regular_plural_subject_verb_agreement_1",
+    "good": "Danielle sells a bird.",
+    "bad": "Danielle sell a bird."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_2:761",
+    "paradigm": "irregular_plural_subject_verb_agreement_2",
+    "good": "The child has most pictures.",
+    "bad": "The children has most pictures."
+  },
+  {
+    "id": "distractor_agreement_relative_clause:351",
+    "paradigm": "distractor_agreement_relative_clause",
+    "good": "Some waitress who is discovering all guys has boycotted public parks.",
+    "bad": "Some waitress who is discovering all guys have boycotted public parks."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_1:926",
+    "paradigm": "irregular_plural_subject_verb_agreement_1",
+    "good": "An octopus hasn't ascended that hill.",
+    "bad": "An octopus haven't ascended that hill."
+  },
+  {
+    "id": "distractor_agreement_relational_noun:676",
+    "paradigm": "distractor_agreement_relational_noun",
+    "good": "A nephew of many students hasn't expected the guys to blink.",
+    "bad": "A nephew of many students haven't expected the guys to blink."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_2:43",
+    "paradigm": "irregular_plural_subject_verb_agreement_2",
+    "good": "The alumni concur.",
+    "bad": "The alumnus concur."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_2:826",
+    "paradigm": "irregular_plural_subject_verb_agreement_2",
+    "good": "The feet chip.",
+    "bad": "The foot chip."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_2:780",
+    "paradigm": "regular_plural_subject_verb_agreement_2",
+    "good": "The guys weren't escaping.",
+    "bad": "The guy weren't escaping."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_2:149",
+    "paradigm": "regular_plural_subject_verb_agreement_2",
+    "good": "The pedestrian wasn't curing Natalie.",
+    "bad": "The pedestrians wasn't curing Natalie."
+  },
+  {
+    "id": "distractor_agreement_relative_clause:991",
+    "paradigm": "distractor_agreement_relative_clause",
+    "good": "The students who weren't concealing Guy do forget who dropped by Harvard University.",
+    "bad": "The students who weren't concealing Guy does forget who dropped by Harvard University."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_1:994",
+    "paradigm": "irregular_plural_subject_verb_agreement_1",
+    "good": "This medium hasn't disturbed the cashiers.",
+    "bad": "This medium haven't disturbed the cashiers."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_1:31",
+    "paradigm": "irregular_plural_subject_verb_agreement_1",
+    "good": "A lot of children cough.",
+    "bad": "A lot of children coughs."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_2:241",
+    "paradigm": "regular_plural_subject_verb_agreement_2",
+    "good": "The cafe is disappearing.",
+    "bad": "The cafes is disappearing."
+  },
+  {
+    "id": "distractor_agreement_relational_noun:579",
+    "paradigm": "distractor_agreement_relational_noun",
+    "good": "The brothers of Rodney don't resemble every print.",
+    "bad": "The brothers of Rodney doesn't resemble every print."
+  },
+  {
+    "id": "distractor_agreement_relational_noun:159",
+    "paradigm": "distractor_agreement_relational_noun",
+    "good": "The commentaries about Monet were winning.",
+    "bad": "The commentaries about Monet was winning."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_2:548",
+    "paradigm": "irregular_plural_subject_verb_agreement_2",
+    "good": "The alumni train.",
+    "bad": "The alumnus train."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_1:61",
+    "paradigm": "irregular_plural_subject_verb_agreement_1",
+    "good": "These crises haven't alarmed Sandra.",
+    "bad": "These crises hasn't alarmed Sandra."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_1:163",
+    "paradigm": "regular_plural_subject_verb_agreement_1",
+    "good": "David questions Curtis.",
+    "bad": "David question Curtis."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_1:761",
+    "paradigm": "irregular_plural_subject_verb_agreement_1",
+    "good": "These phenomena scare Patricia.",
+    "bad": "These phenomena scares Patricia."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_2:640",
+    "paradigm": "irregular_plural_subject_verb_agreement_2",
+    "good": "The mice haven't appeared.",
+    "bad": "The mouse haven't appeared."
+  },
+  {
+    "id": "distractor_agreement_relative_clause:521",
+    "paradigm": "distractor_agreement_relative_clause",
+    "good": "Waitresses that can't disturb Danielle shout.",
+    "bad": "Waitresses that can't disturb Danielle shouts."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_2:564",
+    "paradigm": "irregular_plural_subject_verb_agreement_2",
+    "good": "The woman wasn't studying.",
+    "bad": "The women wasn't studying."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_2:248",
+    "paradigm": "regular_plural_subject_verb_agreement_2",
+    "good": "The legislature was hiring some women.",
+    "bad": "The legislatures was hiring some women."
+  },
+  {
+    "id": "distractor_agreement_relational_noun:586",
+    "paradigm": "distractor_agreement_relational_noun",
+    "good": "The daughters of Suzanne hide.",
+    "bad": "The daughters of Suzanne hides."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_1:747",
+    "paradigm": "irregular_plural_subject_verb_agreement_1",
+    "good": "Axes weren't annoying Ann.",
+    "bad": "Axes wasn't annoying Ann."
+  },
+  {
+    "id": "distractor_agreement_relational_noun:423",
+    "paradigm": "distractor_agreement_relational_noun",
+    "good": "The grandsons of Tiffany haven't required Lisa's brother to irritate this association.",
+    "bad": "The grandsons of Tiffany hasn't required Lisa's brother to irritate this association."
+  },
+  {
+    "id": "distractor_agreement_relational_noun:449",
+    "paradigm": "distractor_agreement_relational_noun",
+    "good": "The grandmother of men threatens to write.",
+    "bad": "The grandmother of men threaten to write."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_1:55",
+    "paradigm": "irregular_plural_subject_verb_agreement_1",
+    "good": "This man disappears.",
+    "bad": "This man disappear."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_1:60",
+    "paradigm": "regular_plural_subject_verb_agreement_1",
+    "good": "All museums weren't embarrassing Natalie.",
+    "bad": "All museums isn't embarrassing Natalie."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_2:739",
+    "paradigm": "irregular_plural_subject_verb_agreement_2",
+    "good": "The men have muttered.",
+    "bad": "The man have muttered."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_1:672",
+    "paradigm": "irregular_plural_subject_verb_agreement_1",
+    "good": "Every diagnosis hasn't bothered Timothy.",
+    "bad": "Every diagnosis haven't bothered Timothy."
+  },
+  {
+    "id": "distractor_agreement_relational_noun:341",
+    "paradigm": "distractor_agreement_relational_noun",
+    "good": "The report about the Clintons resembles a print.",
+    "bad": "The report about the Clintons resemble a print."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_2:924",
+    "paradigm": "regular_plural_subject_verb_agreement_2",
+    "good": "The doctors compete.",
+    "bad": "The doctor compete."
+  },
+  {
+    "id": "distractor_agreement_relative_clause:515",
+    "paradigm": "distractor_agreement_relative_clause",
+    "good": "Most actresses that shouldn't conceal Kayla have sounded like Teresa.",
+    "bad": "Most actresses that shouldn't conceal Kayla has sounded like Teresa."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_1:11",
+    "paradigm": "regular_plural_subject_verb_agreement_1",
+    "good": "Winston Churchill wasn't embarrassing Keith.",
+    "bad": "Winston Churchill weren't embarrassing Keith."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_1:224",
+    "paradigm": "regular_plural_subject_verb_agreement_1",
+    "good": "Those adults work with these patients.",
+    "bad": "Those adults works with these patients."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_1:73",
+    "paradigm": "regular_plural_subject_verb_agreement_1",
+    "good": "Tiffany passes all hospitals.",
+    "bad": "Tiffany pass all hospitals."
+  },
+  {
+    "id": "distractor_agreement_relative_clause:402",
+    "paradigm": "distractor_agreement_relative_clause",
+    "good": "The students that hadn't confused Jennifer leave.",
+    "bad": "The students that hadn't confused Jennifer leaves."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_1:375",
+    "paradigm": "irregular_plural_subject_verb_agreement_1",
+    "good": "The hypothesis has irritated Rose.",
+    "bad": "The hypothesis have irritated Rose."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_2:279",
+    "paradigm": "regular_plural_subject_verb_agreement_2",
+    "good": "The adult talks to Winston Churchill.",
+    "bad": "The adults talks to Winston Churchill."
+  },
+  {
+    "id": "distractor_agreement_relative_clause:79",
+    "paradigm": "distractor_agreement_relative_clause",
+    "good": "Waiters that knew Wayne walk through this movie theater.",
+    "bad": "Waiters that knew Wayne walks through this movie theater."
+  },
+  {
+    "id": "distractor_agreement_relative_clause:936",
+    "paradigm": "distractor_agreement_relative_clause",
+    "good": "That school that isn't alarming a lot of universities has planned to resemble a photograph.",
+    "bad": "That school that isn't alarming a lot of universities have planned to resemble a photograph."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_1:647",
+    "paradigm": "regular_plural_subject_verb_agreement_1",
+    "good": "Most students know Sabrina.",
+    "bad": "Most students knows Sabrina."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_2:267",
+    "paradigm": "irregular_plural_subject_verb_agreement_2",
+    "good": "The woman trains.",
+    "bad": "The women trains."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_2:642",
+    "paradigm": "irregular_plural_subject_verb_agreement_2",
+    "good": "The alumnus buys this hospital.",
+    "bad": "The alumni buys this hospital."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_1:354",
+    "paradigm": "irregular_plural_subject_verb_agreement_1",
+    "good": "All men are returning to the Clintons.",
+    "bad": "All men is returning to the Clintons."
+  },
+  {
+    "id": "distractor_agreement_relational_noun:707",
+    "paradigm": "distractor_agreement_relational_noun",
+    "good": "The grandfathers of Heidi don't plan to shock Randolf.",
+    "bad": "The grandfathers of Heidi doesn't plan to shock Randolf."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_1:285",
+    "paradigm": "irregular_plural_subject_verb_agreement_1",
+    "good": "These syntheses worry Walter.",
+    "bad": "These syntheses worries Walter."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_1:914",
+    "paradigm": "regular_plural_subject_verb_agreement_1",
+    "good": "Every cat hasn't disgusted all people.",
+    "bad": "Every cat haven't disgusted all people."
+  },
+  {
+    "id": "distractor_agreement_relative_clause:977",
+    "paradigm": "distractor_agreement_relative_clause",
+    "good": "Photographs that were worrying Michelle look like the dancer.",
+    "bad": "Photographs that were worrying Michelle looks like the dancer."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_2:758",
+    "paradigm": "regular_plural_subject_verb_agreement_2",
+    "good": "The waiter has escaped.",
+    "bad": "The waiters has escaped."
+  },
+  {
+    "id": "regular_plural_subject_verb_agreement_2:459",
+    "paradigm": "regular_plural_subject_verb_agreement_2",
+    "good": "The guest hasn't sneezed.",
+    "bad": "The guests hasn't sneezed."
+  },
+  {
+    "id": "distractor_agreement_relational_noun:826",
+    "paradigm": "distractor_agreement_relational_noun",
+    "good": "The prints of the skateboard exist.",
+    "bad": "The prints of the skateboard exists."
+  },
+  {
+    "id": "irregular_plural_subject_verb_agreement_2:968",
+    "paradigm": "irregular_plural_subject_verb_agreement_2",
+    "good": "The synopsis has insulted Eric.",
+    "bad": "The synopses has insulted Eric."
+  },
+  {
+    "id": "distractor_agreement_relational_noun:462",
+    "paradigm": "distractor_agreement_relational_noun",
+    "good": "A movie about the Borgias doesn't sound like Katherine.",
+    "bad": "A movie about the Borgias don't sound like Katherine."
+  }
+]

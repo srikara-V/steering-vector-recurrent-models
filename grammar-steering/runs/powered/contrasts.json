@@ -1,0 +1,152 @@
+{
+  "new:baseline:correct": {
+    "n": 320,
+    "steered": 45.0,
+    "reference": 56.875,
+    "change": -11.875,
+    "ci": [
+      -18.4375,
+      -5.3125
+    ]
+  },
+  "new:baseline:rating": {
+    "n": 320,
+    "steered": 81.31944444444443,
+    "reference": 87.77777777777779,
+    "change": -6.458333333333333,
+    "ci": [
+      -8.88888888888889,
+      -4.166666666666667
+    ]
+  },
+  "new:baseline:coherent": {
+    "n": 320,
+    "steered": 43.4375,
+    "reference": 58.125,
+    "change": -14.6875,
+    "ci": [
+      -21.25,
+      -8.125
+    ]
+  },
+  "new:baseline:finished": {
+    "n": 320,
+    "steered": 80.625,
+    "reference": 78.75,
+    "change": 1.875,
+    "ci": [
+      -4.0625,
+      7.5
+    ]
+  },
+  "new:baseline:text_only": {
+    "n": 256,
+    "steered": 64.0625,
+    "reference": 70.3125,
+    "change": -6.25,
+    "ci": [
+      -12.890625,
+      0.390625
+    ]
+  },
+  "old:baseline:correct": {
+    "n": 320,
+    "steered": 48.75,
+    "reference": 56.875,
+    "change": -8.125,
+    "ci": [
+      -14.375,
+      -2.1875
+    ]
+  },
+  "old:baseline:rating": {
+    "n": 320,
+    "steered": 85.0,
+    "reference": 87.77777777777779,
+    "change": -2.7777777777777777,
+    "ci": [
+      -4.583333333333334,
+      -1.0416666666666665
+    ]
+  },
+  "old:baseline:coherent": {
+    "n": 320,
+    "steered": 50.625,
+    "reference": 58.125,
+    "change": -7.5,
+    "ci": [
+      -12.5,
+      -2.5
+    ]
+  },
+  "old:baseline:finished": {
+    "n": 320,
+    "steered": 77.8125,
+    "reference": 78.75,
+    "change": -0.9375,
+    "ci": [
+      -6.5625,
+      4.6875
+    ]
+  },
+  "old:baseline:text_only": {
+    "n": 268,
+    "steered": 71.64179104477611,
+    "reference": 70.5223880597015,
+    "change": 1.1194029850746268,
+    "ci": [
+      -4.104477611940299,
+      6.343283582089552
+    ]
+  },
+  "old:control:correct": {
+    "n": 320,
+    "steered": 48.75,
+    "reference": 56.5625,
+    "change": -7.8125,
+    "ci": [
+      -13.4375,
+      -2.1875
+    ]
+  },
+  "old:control:rating": {
+    "n": 320,
+    "steered": 85.0,
+    "reference": 88.05555555555556,
+    "change": -3.055555555555556,
+    "ci": [
+      -4.791666666666666,
+      -1.3888888888888886
+    ]
+  },
+  "old:control:coherent": {
+    "n": 320,
+    "steered": 50.625,
+    "reference": 56.25,
+    "change": -5.625,
+    "ci": [
+      -10.3125,
+      -0.9375
+    ]
+  },
+  "old:control:finished": {
+    "n": 320,
+    "steered": 77.8125,
+    "reference": 83.125,
+    "change": -5.3125,
+    "ci": [
+      -10.9375,
+      0.3125
+    ]
+  },
+  "old:control:text_only": {
+    "n": 270,
+    "steered": 71.48148148148148,
+    "reference": 70.37037037037037,
+    "change": 1.1111111111111112,
+    "ci": [
+      -4.444444444444445,
+      6.666666666666667
+    ]
+  }
+}

@@ -1,0 +1,512 @@
+[
+  {
+    "index": 2032,
+    "condition": "base",
+    "agreement": true,
+    "mean_abs_nats": 0.055655717849731445
+  },
+  {
+    "index": 2032,
+    "condition": "old",
+    "agreement": true,
+    "mean_abs_nats": 0.02398514747619629
+  },
+  {
+    "index": 2032,
+    "condition": "step_16_-80",
+    "agreement": true,
+    "mean_abs_nats": 0.033037662506103516
+  },
+  {
+    "index": 2032,
+    "condition": "step_24_-160",
+    "agreement": true,
+    "mean_abs_nats": 0.09284639358520508
+  },
+  {
+    "index": 2032,
+    "condition": "new_24_501",
+    "agreement": true,
+    "mean_abs_nats": 0.03125
+  },
+  {
+    "index": 2445,
+    "condition": "base",
+    "agreement": true,
+    "mean_abs_nats": 0.10431385040283203
+  },
+  {
+    "index": 2445,
+    "condition": "old",
+    "agreement": true,
+    "mean_abs_nats": 0.0984649658203125
+  },
+  {
+    "index": 2445,
+    "condition": "step_16_-80",
+    "agreement": true,
+    "mean_abs_nats": 0.0747842788696289
+  },
+  {
+    "index": 2445,
+    "condition": "step_24_-160",
+    "agreement": true,
+    "mean_abs_nats": 0.03584623336791992
+  },
+  {
+    "index": 2445,
+    "condition": "new_24_501",
+    "agreement": true,
+    "mean_abs_nats": 0.041534423828125
+  },
+  {
+    "index": 1566,
+    "condition": "base",
+    "agreement": true,
+    "mean_abs_nats": 0.02608489990234375
+  },
+  {
+    "index": 1566,
+    "condition": "old",
+    "agreement": true,
+    "mean_abs_nats": 0.05297207832336426
+  },
+  {
+    "index": 1566,
+    "condition": "step_16_-80",
+    "agreement": true,
+    "mean_abs_nats": 0.012164831161499023
+  },
+  {
+    "index": 1566,
+    "condition": "step_24_-160",
+    "agreement": true,
+    "mean_abs_nats": 0.07054877281188965
+  },
+  {
+    "index": 1566,
+    "condition": "new_24_501",
+    "agreement": true,
+    "mean_abs_nats": 0.05514097213745117
+  },
+  {
+    "index": 2390,
+    "condition": "base",
+    "agreement": true,
+    "mean_abs_nats": 0.04833877086639404
+  },
+  {
+    "index": 2390,
+    "condition": "old",
+    "agreement": true,
+    "mean_abs_nats": 0.03969728946685791
+  },
+  {
+    "index": 2390,
+    "condition": "step_16_-80",
+    "agreement": true,
+    "mean_abs_nats": 0.0008960962295532227
+  },
+  {
+    "index": 2390,
+    "condition": "step_24_-160",
+    "agreement": true,
+    "mean_abs_nats": 0.0023598670959472656
+  },
+  {
+    "index": 2390,
+    "condition": "new_24_501",
+    "agreement": true,
+    "mean_abs_nats": 0.0295335054397583
+  },
+  {
+    "index": 418,
+    "condition": "base",
+    "agreement": true,
+    "mean_abs_nats": 0.0
+  },
+  {
+    "index": 418,
+    "condition": "old",
+    "agreement": true,
+    "mean_abs_nats": 0.0
+  },
+  {
+    "index": 418,
+    "condition": "step_16_-80",
+    "agreement": true,
+    "mean_abs_nats": 0.0
+  },
+  {
+    "index": 418,
+    "condition": "step_24_-160",
+    "agreement": true,
+    "mean_abs_nats": 0.0
+  },
+  {
+    "index": 418,
+    "condition": "new_24_501",
+    "agreement": true,
+    "mean_abs_nats": 0.0
+  },
+  {
+    "index": 2404,
+    "condition": "base",
+    "agreement": true,
+    "mean_abs_nats": 0.07030844688415527
+  },
+  {
+    "index": 2404,
+    "condition": "old",
+    "agreement": true,
+    "mean_abs_nats": 0.031236886978149414
+  },
+  {
+    "index": 2404,
+    "condition": "step_16_-80",
+    "agreement": true,
+    "mean_abs_nats": 0.042032480239868164
+  },
+  {
+    "index": 2404,
+    "condition": "step_24_-160",
+    "agreement": true,
+    "mean_abs_nats": 0.04433083534240723
+  },
+  {
+    "index": 2404,
+    "condition": "new_24_501",
+    "agreement": true,
+    "mean_abs_nats": 0.050567626953125
+  },
+  {
+    "index": 1315,
+    "condition": "base",
+    "agreement": true,
+    "mean_abs_nats": 0.02305901050567627
+  },
+  {
+    "index": 1315,
+    "condition": "old",
+    "agreement": true,
+    "mean_abs_nats": 0.01833963394165039
+  },
+  {
+    "index": 1315,
+    "condition": "step_16_-80",
+    "agreement": true,
+    "mean_abs_nats": 0.025023698806762695
+  },
+  {
+    "index": 1315,
+    "condition": "step_24_-160",
+    "agreement": true,
+    "mean_abs_nats": 0.027690768241882324
+  },
+  {
+    "index": 1315,
+    "condition": "new_24_501",
+    "agreement": true,
+    "mean_abs_nats": 0.04130566120147705
+  },
+  {
+    "index": 2458,
+    "condition": "base",
+    "agreement": true,
+    "mean_abs_nats": 0.06694889068603516
+  },
+  {
+    "index": 2458,
+    "condition": "old",
+    "agreement": true,
+    "mean_abs_nats": 0.037311553955078125
+  },
+  {
+    "index": 2458,
+    "condition": "step_16_-80",
+    "agreement": true,
+    "mean_abs_nats": 0.025643587112426758
+  },
+  {
+    "index": 2458,
+    "condition": "step_24_-160",
+    "agreement": true,
+    "mean_abs_nats": 0.044400930404663086
+  },
+  {
+    "index": 2458,
+    "condition": "new_24_501",
+    "agreement": true,
+    "mean_abs_nats": 0.08296418190002441
+  },
+  {
+    "index": 5,
+    "condition": "base",
+    "agreement": true,
+    "mean_abs_nats": 0.0608525276184082
+  },
+  {
+    "index": 5,
+    "condition": "old",
+    "agreement": true,
+    "mean_abs_nats": 0.027225136756896973
+  },
+  {
+    "index": 5,
+    "condition": "step_16_-80",
+    "agreement": true,
+    "mean_abs_nats": 0.045656681060791016
+  },
+  {
+    "index": 5,
+    "condition": "step_24_-160",
+    "agreement": true,
+    "mean_abs_nats": 0.05861461162567139
+  },
+  {
+    "index": 5,
+    "condition": "new_24_501",
+    "agreement": true,
+    "mean_abs_nats": 0.033894896507263184
+  },
+  {
+    "index": 20,
+    "condition": "base",
+    "agreement": true,
+    "mean_abs_nats": 0.02984786033630371
+  },
+  {
+    "index": 20,
+    "condition": "old",
+    "agreement": true,
+    "mean_abs_nats": 0.09873437881469727
+  },
+  {
+    "index": 20,
+    "condition": "step_16_-80",
+    "agreement": true,
+    "mean_abs_nats": 0.048168182373046875
+  },
+  {
+    "index": 20,
+    "condition": "step_24_-160",
+    "agreement": true,
+    "mean_abs_nats": 0.04058957099914551
+  },
+  {
+    "index": 20,
+    "condition": "new_24_501",
+    "agreement": true,
+    "mean_abs_nats": 0.04533839225769043
+  },
+  {
+    "index": 2386,
+    "condition": "base",
+    "agreement": true,
+    "mean_abs_nats": 0.03460526466369629
+  },
+  {
+    "index": 2386,
+    "condition": "old",
+    "agreement": true,
+    "mean_abs_nats": 0.05034923553466797
+  },
+  {
+    "index": 2386,
+    "condition": "step_16_-80",
+    "agreement": true,
+    "mean_abs_nats": 0.07013058662414551
+  },
+  {
+    "index": 2386,
+    "condition": "step_24_-160",
+    "agreement": true,
+    "mean_abs_nats": 0.02165699005126953
+  },
+  {
+    "index": 2386,
+    "condition": "new_24_501",
+    "agreement": true,
+    "mean_abs_nats": 0.012753009796142578
+  },
+  {
+    "index": 17,
+    "condition": "base",
+    "agreement": true,
+    "mean_abs_nats": 0.0
+  },
+  {
+    "index": 17,
+    "condition": "old",
+    "agreement": true,
+    "mean_abs_nats": 1.1920928955078125e-07
+  },
+  {
+    "index": 17,
+    "condition": "step_16_-80",
+    "agreement": true,
+    "mean_abs_nats": 0.0
+  },
+  {
+    "index": 17,
+    "condition": "step_24_-160",
+    "agreement": true,
+    "mean_abs_nats": 0.0
+  },
+  {
+    "index": 17,
+    "condition": "new_24_501",
+    "agreement": true,
+    "mean_abs_nats": 1.1920928955078125e-07
+  },
+  {
+    "index": 2432,
+    "condition": "base",
+    "agreement": true,
+    "mean_abs_nats": 0.0
+  },
+  {
+    "index": 2432,
+    "condition": "old",
+    "agreement": true,
+    "mean_abs_nats": 0.0
+  },
+  {
+    "index": 2432,
+    "condition": "step_16_-80",
+    "agreement": true,
+    "mean_abs_nats": 0.0
+  },
+  {
+    "index": 2432,
+    "condition": "step_24_-160",
+    "agreement": true,
+    "mean_abs_nats": 0.0
+  },
+  {
+    "index": 2432,
+    "condition": "new_24_501",
+    "agreement": true,
+    "mean_abs_nats": 0.0
+  },
+  {
+    "index": 27,
+    "condition": "base",
+    "agreement": true,
+    "mean_abs_nats": 0.021918654441833496
+  },
+  {
+    "index": 27,
+    "condition": "old",
+    "agreement": true,
+    "mean_abs_nats": 0.02463507652282715
+  },
+  {
+    "index": 27,
+    "condition": "step_16_-80",
+    "agreement": true,
+    "mean_abs_nats": 0.021505296230316162
+  },
+  {
+    "index": 27,
+    "condition": "step_24_-160",
+    "agreement": true,
+    "mean_abs_nats": 0.06104099750518799
+  },
+  {
+    "index": 27,
+    "condition": "new_24_501",
+    "agreement": true,
+    "mean_abs_nats": 0.05001485347747803
+  },
+  {
+    "index": 270,
+    "condition": "base",
+    "agreement": true,
+    "mean_abs_nats": 0.0
+  },
+  {
+    "index": 270,
+    "condition": "old",
+    "agreement": true,
+    "mean_abs_nats": 0.0
+  },
+  {
+    "index": 270,
+    "condition": "step_16_-80",
+    "agreement": true,
+    "mean_abs_nats": 2.384185791015625e-07
+  },
+  {
+    "index": 270,
+    "condition": "step_24_-160",
+    "agreement": true,
+    "mean_abs_nats": 4.76837158203125e-07
+  },
+  {
+    "index": 270,
+    "condition": "new_24_501",
+    "agreement": true,
+    "mean_abs_nats": 2.384185791015625e-07
+  },
+  {
+    "index": 2392,
+    "condition": "base",
+    "agreement": true,
+    "mean_abs_nats": 4.76837158203125e-07
+  },
+  {
+    "index": 2392,
+    "condition": "old",
+    "agreement": true,
+    "mean_abs_nats": 4.76837158203125e-07
+  },
+  {
+    "index": 2392,
+    "condition": "step_16_-80",
+    "agreement": true,
+    "mean_abs_nats": 0.0
+  },
+  {
+    "index": 2392,
+    "condition": "step_24_-160",
+    "agreement": true,
+    "mean_abs_nats": 0.0
+  },
+  {
+    "index": 2392,
+    "condition": "new_24_501",
+    "agreement": true,
+    "mean_abs_nats": 1.430511474609375e-06
+  },
+  {
+    "index": 2744,
+    "condition": "base",
+    "agreement": true,
+    "mean_abs_nats": 0.04008841514587402
+  },
+  {
+    "index": 2744,
+    "condition": "old",
+    "agreement": true,
+    "mean_abs_nats": 0.06002330780029297
+  },
+  {
+    "index": 2744,
+    "condition": "step_16_-80",
+    "agreement": true,
+    "mean_abs_nats": 0.07879519462585449
+  },
+  {
+    "index": 2744,
+    "condition": "step_24_-160",
+    "agreement": true,
+    "mean_abs_nats": 0.04775810241699219
+  },
+  {
+    "index": 2744,
+    "condition": "new_24_501",
+    "agreement": true,
+    "mean_abs_nats": 0.032695770263671875
+  }
+]
