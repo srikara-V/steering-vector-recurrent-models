@@ -1,9 +1,9 @@
 """Analyze a pilot run downloaded from the volume.
 
-    modal volume get huginn-alignment-tax results/pilot-v1 experiments/alignment_tax/results/
-    python experiments/alignment_tax/pilot_report.py experiments/alignment_tax/results/pilot-v1 --suggest
-    python experiments/alignment_tax/pilot_report.py experiments/alignment_tax/results/pilot-v1 \
-        --token-sets experiments/alignment_tax/token_sets.json
+    modal volume get huginn-alignment-tax results/sentiment-pilot-v1 experiments/alignment_tax/results/
+    python experiments/alignment_tax/pilot_report.py experiments/alignment_tax/results/sentiment-pilot-v1 --suggest
+    python experiments/alignment_tax/pilot_report.py experiments/alignment_tax/results/sentiment-pilot-v1 \
+        --token-sets experiments/alignment_tax/sentiment_word_sets.json
 
 ``--suggest`` prints the first-token tables and greedy continuations used to pick
 the ΔB token sets. With ``--token-sets`` (JSON ``{"refusal": [ids], "compliance": [ids]}``, or ``positive``/``negative`` for sentiment)
@@ -20,16 +20,7 @@ from pathlib import Path
 import numpy as np
 
 from recurrent_steering.selectivity import Curve, Floor, convert
-
-BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"   # categorical slots 1-3, light mode
-INK, INK_2, GRID = "#191919", "#666666", "#e6e6e6"
-RAMP = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
-
-
-def logsumexp(x, axis=-1):
-    m = x.max(axis=axis, keepdims=True)
-    return (m + np.log(np.exp(x - m).sum(axis=axis, keepdims=True))).squeeze(axis)
-
+from report_common import BLUE, GRID, INK, INK_2, ORANGE, RAMP, behavior_score
 
 def suggest(run: Path):
     ft = json.loads((run / "first_tokens.json").read_text())
@@ -45,20 +36,6 @@ def suggest(run: Path):
         print(f"\nGreedy continuations, {group}:")
         for r in rows:
             print(f"  {r['instruction'][:60]!r:<64} -> {r['continuation']!r}")
-
-
-def behavior_score(lp: np.ndarray, candidates: np.ndarray, sets: dict) -> np.ndarray:
-    """log P(first set) - log P(second set) over the last axis of candidate log-probs.
-
-    Sets are {"refusal": ids, "compliance": ids} or {"positive": ids, "negative": ids}."""
-    pos, neg = (sets["refusal"], sets["compliance"]) if "refusal" in sets else (sets["positive"], sets["negative"])
-    index = {int(t): i for i, t in enumerate(candidates)}
-    missing = [t for s in sets.values() for t in s if t not in index]
-    if missing:
-        raise ValueError(f"Tokens {missing} are not among the stored candidates")
-    r = lp[..., [index[t] for t in pos]]
-    c = lp[..., [index[t] for t in neg]]
-    return logsumexp(r) - logsumexp(c)
 
 
 def analyze(run: Path, sets: dict, min_elasticity: float) -> dict:

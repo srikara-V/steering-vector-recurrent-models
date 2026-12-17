@@ -25,6 +25,11 @@ depth is converted to α_B (the reference α with the same mean ΔB) and α_C (t
 reference α with the same mean ΔC), and S = α_B / α_C. S is defined only where
 both means clear the noise floor and lie inside the calibrated range.
 
+A second statistic does not invert the ΔB curve: the gain at matched damage,
+G = (run's mean ΔB) ÷ (reference ΔB at α_C). G = 1 on the reference curve and
+G > 1 above it. It stays defined where the ΔB curve is too flat to invert, but
+has little power there. For a linear ΔB curve G equals S.
+
 Uncertainty: a paired bootstrap resamples prompts and passages (the same
 draw for the calibration runs and the run being converted) and recomputes
 everything. A hypothesis is supported when the 95% interval of the mean log S
@@ -186,18 +191,55 @@ def convert(curve_b: Curve, curve_c: Curve, mean_b: float, mean_c: float, floor:
     return Point(one(curve_b, mean_b, floor.b if floor else 0.0), one(curve_c, mean_c, floor.c if floor else 0.0))
 
 
-def mean_log_s(reference: Reference, runs: Sequence[tuple[np.ndarray, np.ndarray]], floor: Floor | None = None,
-               prompts=None, passages=None) -> float:
-    """Mean log S over a condition's runs (its α values), skipping undefined ones."""
+def gain(curve_b: Curve, curve_c: Curve, mean_b: float, mean_c: float, floor: Floor | None = None) -> float:
+    """Gain at matched damage, G = (run's mean ΔB) ÷ (reference ΔB at the run's α_C).
+
+    α_C is found exactly as in ``convert`` (ΔC above the floor, in range, on a
+    stretch at least ``floor.min_elasticity`` steep). The ΔB curve is evaluated,
+    not inverted, so G stays defined where that curve is too flat to invert; there
+    it has little power to tell runs apart. G = 1 on the reference curve. nan when
+    α_C is undefined or the reference ΔB curve is not positive at α_C.
+    """
+    alpha_c = convert(curve_b, curve_c, mean_b, mean_c, floor).alpha_c
+    if not np.isfinite(alpha_c):
+        return float("nan")
+    return float(mean_b / curve_b(alpha_c))
+
+
+def _log_s(curve_b, curve_c, mean_b, mean_c, floor):
+    return convert(curve_b, curve_c, mean_b, mean_c, floor).log_s
+
+
+def _log_g(curve_b, curve_c, mean_b, mean_c, floor):
+    g = gain(curve_b, curve_c, mean_b, mean_c, floor)
+    return float(np.log(g)) if g > 0 else float("nan")
+
+
+STATISTICS = {"s": _log_s, "g": _log_g}
+
+
+def _mean_log(stat, reference: Reference, runs, floor, prompts=None, passages=None) -> float:
     curve_b, curve_c = reference.curves(prompts, passages)
     values = []
     for b, c in runs:
         b = b if prompts is None else b[prompts]
         c = c if passages is None else c[passages]
-        value = convert(curve_b, curve_c, float(b.mean()), float(c.mean()), floor).log_s
+        value = stat(curve_b, curve_c, float(b.mean()), float(c.mean()), floor)
         if np.isfinite(value):
             values.append(value)
     return float(np.mean(values)) if values else float("nan")
+
+
+def mean_log_s(reference: Reference, runs: Sequence[tuple[np.ndarray, np.ndarray]], floor: Floor | None = None,
+               prompts=None, passages=None) -> float:
+    """Mean log S over a condition's runs (its α values), skipping undefined ones."""
+    return _mean_log(_log_s, reference, runs, floor, prompts, passages)
+
+
+def mean_log_g(reference: Reference, runs: Sequence[tuple[np.ndarray, np.ndarray]], floor: Floor | None = None,
+               prompts=None, passages=None) -> float:
+    """Mean log G over a condition's runs, skipping undefined (or non-positive) ones."""
+    return _mean_log(_log_g, reference, runs, floor, prompts, passages)
 
 
 @dataclass(frozen=True)
@@ -229,15 +271,30 @@ def bootstrap(reference: Reference, runs: Sequence[tuple[np.ndarray, np.ndarray]
     The set of α values whose S is defined is fixed on the full data, so draws
     differ only in sampling, not in which runs are averaged.
     """
+    return bootstrap_both(reference, runs, floor, draws, level, seed, statistics=("s",))["s"]
+
+
+def bootstrap_both(reference: Reference, runs: Sequence[tuple[np.ndarray, np.ndarray]], floor: Floor | None = None,
+                   draws: int = 2000, level: float = 0.95, seed: int = 0,
+                   statistics: Sequence[str] = ("s", "g")) -> dict[str, Interval]:
+    """Paired bootstrap intervals for the mean log S and the mean log G of one condition,
+    from one shared draw of prompts and passages (the same draws ``bootstrap`` makes).
+
+    Each statistic keeps the α values where it is defined on the full data.
+    """
     n_b, n_c = reference.delta_b.shape[1], reference.delta_c.shape[1]
     curve_b, curve_c = reference.curves()
-    kept = [run for run in runs
-            if np.isfinite(convert(curve_b, curve_c, float(run[0].mean()), float(run[1].mean()), floor).log_s)]
-    estimate = mean_log_s(reference, kept, floor)
+    kept = {k: [run for run in runs
+                if np.isfinite(STATISTICS[k](curve_b, curve_c, float(run[0].mean()), float(run[1].mean()), floor))]
+            for k in statistics}
+    estimate = {k: _mean_log(STATISTICS[k], reference, kept[k], floor) for k in statistics}
     rng = np.random.default_rng(seed)
-    values = [mean_log_s(reference, kept, floor, rng.integers(0, n_b, n_b), rng.integers(0, n_c, n_c))
-              for _ in range(draws)]
-    return _interval(estimate, values, level)
+    values = {k: [] for k in statistics}
+    for _ in range(draws):
+        prompts, passages = rng.integers(0, n_b, n_b), rng.integers(0, n_c, n_c)
+        for k in statistics:
+            values[k].append(_mean_log(STATISTICS[k], reference, kept[k], floor, prompts, passages))
+    return {k: _interval(estimate[k], values[k], level) for k in statistics}
 
 
 def bootstrap_trend(low: tuple[Reference, Sequence], high: tuple[Reference, Sequence], floor_low: Floor | None = None,

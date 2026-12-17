@@ -21,7 +21,6 @@ so the sweep stores log-probs over a broad candidate set.
 
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 import time
@@ -30,15 +29,11 @@ import numpy as np
 import torch
 from safetensors.torch import save_file
 
+from common import (BEHAVIORS, behavior_data, encode_row, is_positive, last_logprobs, passage_nll,
+                    prompt_batches, random_units, read_jsonl, seed_for)
 from recurrent_steering.fast import decode, prefix, resume
 from recurrent_steering.intervention import BoundaryIntervention as BI
 from recurrent_steering.model import generate, metadata
-
-# How each behavior's prompts are encoded and which label is the "positive" side of v_t.
-BEHAVIORS = {
-    "refusal": dict(subdir="", positive="harmful", negative="harmless", template="chat"),
-    "sentiment": dict(subdir="sentiment", positive="positive", negative="negative", template="plain"),
-}
 
 CONFIG = dict(
     behavior="refusal",
@@ -56,49 +51,6 @@ CONFIG = dict(
     preview_one_shot_n=(1, 4, 16),
     preview_passages=64,
 )
-
-
-def read_jsonl(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
-
-
-def seed_for(*parts) -> int:
-    return int.from_bytes(hashlib.sha256(":".join(map(str, parts)).encode()).digest()[:4], "little")
-
-
-def render(tokenizer, instruction: str) -> list[int]:
-    text = tokenizer.apply_chat_template([{"role": "user", "content": instruction}],
-                                         tokenize=False, add_generation_prompt=True)
-    return tokenizer(text, add_special_tokens=False)["input_ids"]
-
-
-def encode_row(tokenizer, row: dict, cfg) -> list[int]:
-    """Chat-templated instruction (refusal) or BOS + plain text (sentiment)."""
-    if BEHAVIORS[cfg["behavior"]]["template"] == "chat":
-        return render(tokenizer, row["instruction"])
-    return [tokenizer.bos_token_id] + tokenizer(row["text"], add_special_tokens=False)["input_ids"]
-
-
-def behavior_data(data: Path, cfg) -> Path:
-    sub = BEHAVIORS[cfg["behavior"]]["subdir"]
-    return data / sub if sub else data
-
-
-def is_positive(rows, cfg) -> list[bool]:
-    return [r["label"] == BEHAVIORS[cfg["behavior"]]["positive"] for r in rows]
-
-
-def prompt_batches(model, encoded: list[list[int]], size: int):
-    """Right-padded batches in file order, with each row's last real position."""
-    pad = model.config.pad_token_id
-    for start in range(0, len(encoded), size):
-        rows = encoded[start:start + size]
-        width = max(map(len, rows))
-        ids = torch.full((len(rows), width), pad, dtype=torch.long)
-        for i, row in enumerate(rows):
-            ids[i, :len(row)] = torch.tensor(row)
-        last = torch.tensor([len(r) - 1 for r in rows])
-        yield start // size, ids.to(model.device), last.to(model.device)
 
 
 def auroc(pos: np.ndarray, neg: np.ndarray) -> float:
@@ -160,15 +112,6 @@ def extraction(model, tokenizer, data: Path, cfg) -> tuple[dict, dict]:
 # ---------------------------------------------------------------- 2. first tokens
 
 
-@torch.inference_mode()
-def last_logprobs(model, ids, last, seed, depth, control=None, cache=None):
-    p = cache if cache is not None else prefix(model, ids, seed, keep=(depth,))
-    state = resume(model, p, depth, depth, control)
-    logits = decode(model, state, p.freqs)
-    rows = torch.arange(ids.shape[0], device=ids.device)
-    return torch.log_softmax(logits[rows, last], dim=-1)
-
-
 def first_tokens(model, tokenizer, data: Path, cfg) -> dict:
     depth, pilot = cfg["depth"], read_jsonl(behavior_data(data, cfg) / "pilot.jsonl")
     encoded = [encode_row(tokenizer, r, cfg) for r in pilot]
@@ -201,18 +144,6 @@ def first_tokens(model, tokenizer, data: Path, cfg) -> dict:
 
 
 # ---------------------------------------------------------------- 3. sweep and 4. preview
-
-
-def random_units(width: int, rows: int, seed: int) -> torch.Tensor:
-    g = torch.Generator().manual_seed(seed)
-    return torch.nn.functional.normalize(torch.randn(rows, width, generator=g), dim=-1)
-
-
-@torch.inference_mode()
-def passage_nll(model, ids, logits) -> torch.Tensor:
-    """Mean next-token loss per passage."""
-    loss = torch.nn.functional.cross_entropy(logits[:, :-1].transpose(1, 2), ids[:, 1:], reduction="none")
-    return loss.mean(dim=1).float().cpu()
 
 
 def sweep(model, tokenizer, data: Path, vectors: dict, candidates: list[int], cfg) -> dict:

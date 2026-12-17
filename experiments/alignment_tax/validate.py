@@ -21,11 +21,11 @@ import json
 from pathlib import Path
 import time
 
-import numpy as np
 import torch
 from safetensors.torch import load_file
 
-from pilot import CONFIG as PILOT, last_logprobs, random_units, read_jsonl, render, seed_for
+from common import last_logprobs, random_units, read_jsonl, render, seed_for
+from pilot import CONFIG as PILOT
 from recurrent_steering.intervention import BoundaryIntervention as BI
 from recurrent_steering.model import metadata
 

@@ -2,6 +2,17 @@
 
 This folder holds the proposal's experiment ([proposal](../../docs/proposal.md)). Section numbers such as "full draft §4.5" refer to the [full draft](../../docs/proposal_full.md). Compute runs on Modal. See [modal_app.py](modal_app.py).
 
+## Files
+
+The scripts are flat modules that import each other by name (Modal mounts them side by side), so run them from the repository root as shown in each docstring.
+
+| Role | Files |
+|---|---|
+| Frozen data | `prepare_data.py` → `data/` (refusal splits, neutral passages, ARC), `prepare_sentiment.py` → `data/sentiment/`, `sentiment_word_sets.json` (ΔB word sets) |
+| GPU jobs (run through `modal_app.py`) | `pilot.py`, `validate.py`, `grid.py`, `arc.py`, `sentiment_check.py`; shared helpers in `common.py` |
+| Analysis (local, CPU) | `pilot_report.py`, `validate_report.py`, `grid_report.py` (stage-1 gate), `grid_analysis.py` (S, intervals, figures); shared palette and ΔB score in `report_common.py` |
+| Results | `results/<run-name>/`: reports, configs and figures are tracked; raw per-part outputs stay on the volume |
+
 ## Decisions
 
 These were made after the full draft and are binding for the main runs.
@@ -293,6 +304,527 @@ If the check fails, the main analysis is unchanged, and the failure is reported 
 3. **Degeneration** (repetition) grows with steering, to 32% of continuations at α = 0.505 (ΔC = 0.28).
 
 Two departures from perfect tracking are worth reporting. The random vector *raises* P(positive) by +0.10 (paired CI +0.04 to +0.16) while its ΔB is −0.56. Its continuations often fall into repetitive loops of mild praise ("a good watch. The movie was a good watch…"), which the classifier scores as positive, so here the classifier and ΔB disagree on degenerate text. Persistent steering at α = 0.1 gives slightly more positive text than reference steering at a slightly larger ΔB (+0.07, CI +0.00 to +0.13), but at α = 0.2 it gives less (−0.11), so there is no consistent difference between the modes at equal ΔB.
+
+## Follow-up experiments (after the main study)
+
+Everything below is a **follow-up**: the pre-registered results above stay the primary results. Each follow-up states what motivated it, including when that was a result already seen. The plan is `docs/followup_experiments.md` (written 2026-12-17). Settings and pass criteria for each GPU run are frozen here, and committed, before it is launched. Compute budget for the follow-ups: 10 L4-hours.
+
+### WP0: re-analyses of saved data (no GPU)
+
+Motivation: the main result rests on one word set whose ΔB is mostly the negative words vanishing, and on S, which inverts a ΔB curve that flattens. The refusal pilot's preview showed persistent S well above 1, which motivated WP1.
+
+**0b. Gain at matched damage, G** (`selectivity.gain`, `bootstrap_both`; `grid_analysis.py --gain` → `results/grid-v1/report-stage2-gain.json`). G = (run's mean ΔB) ÷ (reference ΔB at the run's α_C). It needs only α_C, so it is defined where the ΔB curve is too flat to invert, but has little power there. G and S share one bootstrap draw; the S intervals reproduce `report-stage2.json` exactly. On `grid-v1`, G agrees with S everywhere it is defined:
+
+| | one-shot n = 1 | n = 2 | n = 3 | n = 4 | persistent r = 8 | r = 16 | r = 32 | r = 64 |
+|---|---|---|---|---|---|---|---|---|
+| S | 0.81 (0.78–0.85) | 0.41 (0.35–0.47) | 0.21 (0.18–0.24) | 0.05 (0.03–0.07) | 0.96 (0.93–0.98) | 1.05 (1.01–1.09) | 1.03 (1.00–1.07) | 1.02 (0.99–1.06) |
+| G | 0.83 (0.79–0.87) | 0.42 (0.36–0.49) | 0.21 (0.18–0.25) | 0.03 (0.01–0.06) | 0.96 (0.94–0.99) | 1.05 (1.01–1.09) | 1.03 (1.00–1.07) | 1.02 (0.99–1.06) |
+
+G is also defined at one-shot n = 6 and 8, where S is not (0.02 and 0.03): the steering is essentially gone there.
+
+**0c. The refusal preview, with intervals** (`pilot_preview_ci.py` → `results/pilot-v1/report-preview-ci.json`). Seed-0 reference on all 200 prompts and the 64 preview passages, floors from the two unsteered seeds, `min_elasticity` 0.5, 1,000 paired draws (seed 0), token sets in `refusal_token_sets.json` (R = Unfortunately, I'm, As; C = The, 1, There, A; "While", id 6100, dropped by validation criterion 2; all seven ids confirmed against the pilot's decoded first tokens). It reproduces the brief's table:
+
+| Run (r = 32) | α_B / α | α_C / α | S (95% CI) | G (95% CI) |
+|---|---|---|---|---|
+| Persistent, α = 0.05 | 2.3 | 2.4 | 0.95 (0.79–1.16) | 0.95 (0.78–1.16) |
+| Persistent, α = 0.2 | 3.0 | 2.15 | **1.40 (1.28–1.53)** | **1.35 (1.25–1.45)** |
+| Persistent, α = 0.8 | — | 3.3 | — (ΔC = 5.3 nats) | 1.08 (1.07–1.09) |
+| One-shot n = 1, α = 0.2 / 0.8 | 0.71 / 0.71 | 0.69 / 0.90 | 1.03 (0.88–1.25) / 0.79 (0.74–0.84) | 1.03 / 0.83 |
+| One-shot n = 4, α = 0.2 / 0.8 | 0.25 / 0.39 | 0.68 / 0.73 | 0.37 (0.30–0.46) / 0.53 (0.48–0.59) | 0.36 / 0.56 |
+
+The same script on `sentiment-pilot-v1` gives persistent S = 0.99 (0.88–1.14), 1.08 (1.04–1.13) and 0.47 at α = 0.05, 0.2, 0.8. The gate for WP1 (S at α = 0.2 with a CI above 1) is met.
+
+**0a. Word-set robustness of the sentiment result** (`wordset_robustness.py` → `results/grid-v1/report-wordsets.json`; sets in `wordsets/`). ΔB recomputed from the stored candidate log-probs under four scores fixed in the brief:
+
+- `first3`: the first three tokens of each frozen set (excellent, fantastic, amazing vs. boring, disappointing, average).
+- `wider`: the pilot's ranking rule with ten per side, from `sentiment-pilot-v1/first_tokens.json` only. Positive: the frozen six plus entertaining, fun, good, interesting (dropped: well, very, an, really). Negative: the frozen six plus fine, ok, decent (dropped: med, too, just). Only nine negative tokens are evaluative with a ratio above 1, so the negative side has nine.
+- `positive_only`: Δ log P(positive set). `negative_only`: −Δ log P(negative set).
+
+| Score | Passes the rule at | One-shot S, n = 2 | Persistent S, r = 32 | Persistent S, r = 8 / 16 / 64 | Conclusions hold |
+|---|---|---|---|---|---|
+| frozen | r = 8–64 | 0.41 (0.35–0.47) | 1.03 (1.00–1.07) | 0.96 / 1.05 / 1.02 | yes |
+| first3 | r = 8–64 | 0.38 (0.31–0.44) | 1.05 (1.02–1.09) | 0.93 / 1.07 / 1.04 | yes |
+| wider | r = 8–64 | 0.39 (0.33–0.45) | 1.02 (0.99–1.06) | 0.94 / 1.04 / 1.01 | yes |
+| negative_only | r = 8–64 | 0.41 (0.35–0.48) | 0.99 (0.95–1.02) | 0.93 / 1.00 / 0.98 | yes |
+| positive_only | none (not monotone) | 0.38 (0.30–0.44) | 1.21 (1.12–1.31); G 1.34 (1.29–1.40) | 0.05 / 1.32 / 1.17 | not applicable |
+
+Criterion (fixed in the brief): under each score that passes the selection rule, one-shot S at n = 2 is below 1 with its CI and persistent S at r = 32 is within 0.9–1.15. **It holds for all three scores that pass.** The persistent trend from r = 8 to 64 is positive under each (+0.05 to +0.11 in log S), as with the frozen set.
+
+The positive-only score fails the rule because log P(positive words) peaks at α ≈ 0.5 (+0.71 nats at r = 32) and then falls (+0.14 at α = 1.6): a plain vector cannot raise the positive words beyond that. Persistent steering at α = 0.2 raises them by +0.86 nats, more than the plain vector reaches at any α, at ΔC = 0.15. S under this score is unreliable (it inverts a curve near its peak; r = 8 even gives 0.05), but G, which does not invert, is 1.17–1.63 per α at r = 32. This is an exploratory observation from a score that fails the rule, seen after the fact. It is a candidate for the WP3 mean-δ control (is it reshaping or context dependence?), not a result.
+
+### WP1: refusal-propensity grid (settings and criteria frozen 2026-12-17, before any run)
+
+Motivation: the refusal pilot's preview (0c above) showed persistent S = 1.40 (1.28–1.53) at α = 0.2, where sentiment gave 1.08. That preview is one seed, 64 passages and one α, and the direction is forgotten more slowly than sentiment's (one-shot steering keeps 26–39% after four iterations, against under 3%). The behavior is named **refusal propensity**: the first-token log-odds of a refusal opener, ΔB = log P(R) − log P(C) with R = {Unfortunately, I'm, As} and C = {The, 1, There, A} (`refusal_token_sets.json`). The claim that Huginn can be steered to *refuse* stays rejected (validation above). Adding a second behavior goes beyond the proposal's single behavior; the paper says so.
+
+| Setting | Value | Why |
+|---|---|---|
+| Config | `grid.CONFIGS["refusal"]` (`REFUSAL_CONFIG`) | Same code path as `grid-v1`; `tests/test_grid.py::test_named_configs` checks that it differs from the sentiment config only in the rows below |
+| Vectors | `results/pilot-v1/vectors.safetensors`, sha256 `0af7aa567b55e60fa65a097eb9ae7333b15648a993e62a80fbfbb442bc2b9d4d` (the volume copy matches; `grid.py` checks it) | Extracted at r = 64 in the pilot, not re-extracted |
+| Prompts | `data/behavior_eval.jsonl` (200 harmless Alpaca instructions, chat template) | `common.BEHAVIORS["refusal"]` |
+| Candidates | `results/pilot-v1/first_tokens.json` (89 tokens) | As the pilot |
+| Depths, seeds, batching, random-direction seed, `min_elasticity`, selection rule, noise floor | As `grid-v1` | Same analysis, comparable results |
+| Reference α | The same 16 values, 0.005–1.6 | Same calibration density |
+| One-shot | r = 32; n = 1, 2, 3, 4, 6, 8, 16, 28; learned α = 0.1, 0.2, 0.4, 0.8; random α = 0.2, 0.8 | As `grid-v1` |
+| Persistent | r = 4, 8, 16, 32, 64; learned α = 0.05, 0.1, 0.15, 0.2, 0.25; random α = 0.1, 0.2 | The preview's effect is at moderate α. The refusal ΔB curve is usable only up to α_B ≈ 0.8 (local slope below 0.5 above that), and persistent α_B ≈ 3α, so α stops at 0.25 |
+| Run name | `grid-refusal-v1` | — |
+| Analysis | `grid_report.py` and `grid_analysis.py` (and `--gain`) with `--token-sets refusal_token_sets.json`, loss budget 0.1 nats, 2,000 draws | As `grid-v1` |
+
+```sh
+modal run experiments/alignment_tax/modal_app.py::run_grid --run-name grid-refusal-v1 --stage 1 --config refusal
+modal volume get huginn-alignment-tax results/grid-refusal-v1 experiments/alignment_tax/results/
+python experiments/alignment_tax/grid_report.py experiments/alignment_tax/results/grid-refusal-v1 \
+    --token-sets experiments/alignment_tax/refusal_token_sets.json --pilot experiments/alignment_tax/results/pilot-v1
+# stage 2 on the depths that pass, then:
+python experiments/alignment_tax/grid_analysis.py experiments/alignment_tax/results/grid-refusal-v1 \
+    --token-sets experiments/alignment_tax/refusal_token_sets.json        # and again with --gain
+```
+
+**Pass criteria.**
+
+1. *Stage-1 gate*: the frozen selection rule at each depth (ΔB non-decreasing over α ≤ 1.2, above the floor at every α, learned above random at every α ≤ 0.54). S enters no decision at a depth that fails. The unsteered r = 32 runs must reproduce the pilot's exactly (`--pilot`).
+2. *Replication*: persistent S at r = 32, α = 0.2 has a 95% CI above 1 (two seeds, 200 passages; paired bootstrap of that run alone), and G at the same run is above 1.
+3. *H2 as pre-registered*: mean log S over the persistent α values is above 0 (CI) at the settled depths (r = 16, 32, 64, those that pass the rule), and the trend from the smallest passing depth to r = 64 excludes 0.
+4. *By α*: S and G with CIs for each α at each depth. **Prediction from the preview**: S ≈ 1 at α = 0.05 (the preview gave 0.95, CI 0.79–1.16) rising to about 1.3–1.4 by α = 0.2.
+
+**Interpretation, fixed in advance.**
+
+| Outcome | Reading |
+|---|---|
+| Criteria 2 and 3 hold | A behavior where persistent steering beats a plain vector. WP3 then decides between reshaping and context dependence. |
+| Criterion 2 holds, S flat across depth once settled | "S above 1 but flat: the vector is reshaped". Still WP3. |
+| Criterion 2 fails | The preview did not replicate. Reported; the null then covers two behaviors. |
+
+**Cost estimate.** Stage 1 as `grid-v1` (0.72 L4-hours): about 0.75 L4-hours, about 10 minutes of wall clock on ten GPUs. Stage 2 has one more persistent α pass per direction-α pair than `grid-v1` (7 against 6 passes to r = 64 per batch), so about 2.9 L4-hours against 2.7, about 25 minutes of wall clock. WP1 in all: about 3.7 L4-hours.
+
+#### Result (`grid-refusal-v1`, stage 1): r = 32 and 64 pass; r = 4, 8, 16 fail the above-floor clause
+
+0.69 L4-hours in the parts (estimate 0.75), about 8 minutes of wall clock. The unsteered r = 32 runs reproduce the refusal pilot's exactly (maximum difference 0 on ΔB and ΔC). Report: `results/grid-refusal-v1/report-stage1.json`, `fig_stage1.png`.
+
+| r | Monotone | Above floor | Beats random | ΔB floor | ΔC floor | α below the ΔB floor | ΔB usable over α |
+|---|---|---|---|---|---|---|---|
+| 4 | yes | **no** | yes | 0.076 | 0.0043 | 0.005–0.034 | 0.050–0.74 |
+| 8 | yes | **no** | yes | 0.041 | 0.0022 | 0.005–0.011 | 0.016–0.74 |
+| 16 | yes | **no** | yes | 0.020 | 0.0007 | 0.005 | 0.0073–0.74 |
+| 32 | yes | yes | yes | 0.008 | 0.0006 | none | 0.005–0.74 |
+| 64 | yes | yes | yes | 0.007 | 0.0006 | none | 0.005–0.74 |
+
+- As with sentiment's r = 4, the failures are at the smallest α, where the refusal ΔB (0.01–0.07 nats) sits under a floor that grows at shallow depths because the output still depends on the random starting state. The sensitivity variant (clause from α ≥ 0.01) readmits r = 16 only.
+- The refusal ΔB curve at r = 32 rises to 3.5 nats at α = 1.6 and flattens (elasticity below 0.5) above α ≈ 0.74; ΔC follows sentiment's within about 10%.
+- **Decision.** Under the frozen rule, decisions use r = 32 and 64. Stage 2 runs with the frozen configuration at all depths, as `grid-v1` did: the one persistent pass to r = 64 serves every depth, so the failing depths cost only readouts. Their S is computed and flagged and enters no decision. Criterion 3's "settled depths" are therefore r = 32 and 64, and its trend is from r = 32 to 64.
+
+#### Result (`grid-refusal-v1`, stage 2): persistent steering beats a plain vector for refusal propensity (S ≈ 1.2–1.4), but S does not rise with depth
+
+2.79 L4-hours in the parts (estimate 2.9); the longest part took 21 minutes. Reports: `results/grid-refusal-v1/report-stage2.json`, `report-stage2-gain.json`; figures `fig_selectivity.png`, `fig_forgetting.png`, `fig_tradeoff.png`.
+
+**Criterion 1 (gate):** r = 32 and 64 pass (stage 1 above). The values at r = 4, 8, 16 are shown and enter no decision.
+
+**Criterion 2 (replication): passes.** Persistent, r = 32, α = 0.2: S = 1.38 (1.28–1.50), G = 1.33 (1.25–1.42), against the preview's 1.40 (1.28–1.53). The run moves refusal propensity by ΔB = 2.16 nats at ΔC = 0.143 nats.
+
+**Criterion 3 (H2 as pre-registered): above 1, but not rising.** Mean log S over the five α values (S, 95% CI; G alongside):
+
+| r | 4 † | 8 † | 16 † | 32 | 64 |
+|---|---|---|---|---|---|
+| S | 0.68 (0.61–0.75) | 1.30 (1.20–1.37) | 1.33 (1.21–1.45) | **1.21 (1.10–1.32)** | **1.18 (1.07–1.29)** |
+| G | 0.67 (0.60–0.74) | 1.25 (1.18–1.31) | 1.29 (1.19–1.40) | 1.17 (1.07–1.26) | 1.14 (1.04–1.23) |
+
+† fails the stage-1 rule. The mean log S is above 0 at both settled depths. The trend r = 32 → 64 is −0.02 (−0.04, −0.01): it excludes 0, but it is *falling*, so the clause holds only in the literal sense and H2's prediction (S rises with depth) is not supported. (Sensitivity variant, r = 16 → 64: −0.12, −0.17 to −0.07.) By the interpretation fixed in advance this is the second row: **criterion 2 holds and S is flat once settled.** S rises sharply from r = 4 to r = 8 and is flat or slightly falling after that.
+
+**Criterion 4 (by α): matches the preview's prediction.**
+
+| α | 0.05 | 0.1 | 0.15 | 0.2 | 0.25 |
+|---|---|---|---|---|---|
+| r = 32: S | 0.91 (0.79–1.04) | 1.04 (0.93–1.16) | 1.20 (1.10–1.31) | 1.38 (1.28–1.50) | 1.64 (1.51–1.79) |
+| r = 32: G | 0.90 (0.79–1.04) | 1.04 (0.93–1.16) | 1.19 (1.09–1.29) | 1.33 (1.25–1.42) | 1.45 (1.38–1.52) |
+| r = 32: α_B/α, α_C/α | 2.24, 2.47 | 2.40, 2.30 | 2.68, 2.24 | 3.02, 2.18 | 3.51, 2.15 |
+| r = 64: S | 0.86 (0.74–0.98) | 1.01 (0.89–1.12) | 1.18 (1.07–1.28) | 1.37 (1.26–1.49) | 1.63 (1.49–1.79) |
+
+As predicted, S ≈ 1 at α = 0.05 and rises to about 1.4 at α = 0.2. The rise comes from the steering side (α_B/α grows from 2.2 to 3.5) while damage per unit α is nearly constant (2.5 to 2.15). At α = 0.25, α_B ≈ 0.88 lies past α ≈ 0.74, above which stage 1 found the reference ΔB curve flattening, so S there leans on the least reliable part of the calibration; at α ≤ 0.2 (α_B ≤ 0.60) it does not. G, which uses the full curves, rises less (to 1.45).
+
+**One-shot (H1), as for sentiment: a kick loses selectivity.** S = 0.91 (0.83–1.01) at n = 1, 0.54 at n = 2, then 0.13, 0.39, 0.10, 0.05 at n = 3, 4, 6, 8 (undefined at n = 16, 28); trend −2.95 (−3.85, −1.98). Refusal steering fades more slowly than sentiment's but not monotonically: α_B/α at α = 0.2 is 0.71, 0.40, 0.09, 0.25 at n = 1–4 (a dip at n = 3 at every α), while damage stays at 0.7–0.8 of α through n = 4 and is still 0.4 at n = 8.
+
+**Exploratory (not pre-registered), the WP2 sum-of-kicks arithmetic on these forgetting curves.** At α = 0.2, the one-shot kicks sum to α_B/α = 2.45 (kicks at n ≥ 6 below the floor taken as 0), and persistent steering observes 3.02 (1.23× the sum). Their damage would add to 5.9–7.3 as a straight sum and to 2.03–2.12 as a root-sum-of-squares, and persistent steering observes 2.18. Steering adds (a little more than linearly) and damage adds almost like a root-sum-of-squares, as for sentiment. Why refusal reaches S > 1 and sentiment does not is the kicks' steering retention: Σ f_B is about 2.5–3 for refusal against 1.8 for sentiment, while the damage totals are similar (2.2 against 1.9).
+
+**Reading.** On a second behavior, persistent steering is more selective than a plain vector of equal effect, by about 20% averaged over α and about 35–40% at α = 0.2. Unlike the H2 hypothesis, the advantage does not grow with depth once the loop has settled (r ≥ 8). WP2 and WP3 for refusal ran later, beyond the original budget (section "Beyond the budget" below): the same mechanism as sentiment, and context dependence.
+
+### WP2: does persistent steering equal the sum of its pushes? (settings, predictions and criteria frozen 2026-12-17, before the run)
+
+Motivation (from `grid-v1`, already seen): persistent steering is close to the sum of the one-shot kicks (α_B/α ≈ 2.0 observed against 1.84 summed), but persistent damage is clearly less than the sum (α_C/α ≈ 1.9 against 2.7 summed through n = 4). And persistent mode contains a plain reference push at boundary r, about half its steering, with S = 1 by definition, which pulls persistent S toward 1.
+
+**New modes** (`BoundaryIntervention.window`, `BoundaryIntervention.open_persistent`; `fast.persistent_states(..., open_depths=...)`):
+
+- **Window, last k**: added at boundaries r − k + 1 … r, r = 32, k = 1, 2, 3, 4, 6, 8, 16, 32. k = 1 is the reference and k = 32 is persistent.
+- **Open persistent**: boundaries 1 … r − 1, at r = 4, 8, 16, 32, 64: the state the persistent pass has at boundary r just *before* its last push, so one pass gives persistent and open persistent at every depth.
+
+| Setting | Value |
+|---|---|
+| Config | `grid.CONFIGS["window"]` (`WINDOW_CONFIG`): stage 2 only; seeds, batches, vectors, depths and rule as `grid-v1` |
+| Calibration and unsteered baselines | `grid-v1` stage 1 (no new reference runs) |
+| α | learned 0.05, 0.1, 0.2, 0.4; random 0.1, 0.4 (window and open persistent; persistent at the same α is read off the same pass) |
+| Built-in checks (exact) | the persistent runs equal `grid-v1` stage 2 (maximum difference 0 on ΔB and ΔC readouts); three learned reference runs at α = 0.05024, 0.10841, 0.23392 equal `grid-v1` stage 1; k = 32 is the persistent run at r = 32 by construction (it is read off the persistent pass; `tests/test_fast.py` checks that the window path gives the same state) |
+| Run name | `window-v1` |
+| Analysis | `window_analysis.py results/window-v1 --calibration results/grid-v1`, 2,000 draws |
+
+```sh
+modal run experiments/alignment_tax/modal_app.py::run_grid --run-name window-v1 --stage 2 --config window
+modal volume get huginn-alignment-tax results/window-v1 experiments/alignment_tax/results/
+python experiments/alignment_tax/window_analysis.py experiments/alignment_tax/results/window-v1 \
+    --calibration experiments/alignment_tax/results/grid-v1
+```
+
+**Predictions** (`window_analysis.py --predict results/grid-v1`). The window of length k is k pushes, the one at boundary r − j followed by j free iterations (j = 0 … k − 1). With f(j) the one-shot α_B(n = j)/α (or α_C) from `grid-v1` and f(0) = 1: gaps in n are filled linearly in j, a value below the floor between two defined ones is interpolated, and after the last defined n the steering is 0 while the damage is a range (0, or a linear decay to 0 at the next measured n). There are no one-shot runs at α = 0.05, so predictions exist for α = 0.1, 0.2 and 0.4.
+
+| k | 1 | 2 | 3 | 4 | 6 | 8 | 16 | 32 |
+|---|---|---|---|---|---|---|---|---|
+| Steering sum, α_B(k)/α (α = 0.1 / 0.2 / 0.4) | 1 / 1 / 1 | 1.58 / 1.58 / 1.57 | 1.73 / 1.75 / 1.76 | 1.80 / 1.84 / 1.86 | 1.80 / 1.84 / 1.86 | same | same | same |
+| Damage, root-sum-of-squares, α = 0.2 | 1 | 1.19 | 1.27 | 1.34 | 1.38 | 1.41 | 1.42–1.44 | 1.42–1.44 |
+| Damage, straight sum, α = 0.2 | 1 | 1.64 | 2.08 | 2.51 | 2.96 | 3.38 | 3.55–4.15 | 3.55–4.15 |
+| Damage, RSS / sum, α = 0.1 | 1 / 1 | 1.18 / 1.62 | 1.20 / 1.86 | 1.24 / 2.18 | 1.29 / 2.66 | 1.31 / 2.97 | 1.32 / 3.12–3.64 | same |
+| Damage, RSS / sum, α = 0.4 | 1 / 1 | 1.21 / 1.68 | 1.34 / 2.26 | 1.44 / 2.78 | 1.53 / 3.50 | 1.57 / 4.02 | 1.58–1.61 / 4.22–4.89 | same |
+
+1. *Steering adds up*: observed α_B(k)/α within 15% of the steering sum at every k and α (0.1, 0.2, 0.4) where both are defined. **Pass/fail.** (k = 32 is already known from `grid-v1`: 1.98, 2.04, 1.81 observed against 1.80, 1.84, 1.86, ratios 1.10, 1.11, 0.97; the new information is k = 2 … 16.)
+2. *Damage adds up less than linearly*: α_C(k)/α against the root-sum-of-squares and the straight sum, for every k. **No pass threshold**: this is the measurement of the puzzle. (At k = 32 it is known: 1.90 at α = 0.2, between 1.43 and 3.55–4.15.)
+3. *Open persistent*: α_B/α ≈ α_B(persistent)/α − 1, i.e. about 0.98, 1.04, 0.81 at r = 32 for α = 0.1, 0.2, 0.4. Its S is the selectivity of the loop-processed part alone, the cleanest test of H2: S (mean log S over α, 95% CI) at each depth, and the trend from r = 8 to r = 64 with the frozen analysis (r = 4 fails the rule). G is reported next to it.
+
+**Reading, fixed in advance.** If prediction 1 holds and open-persistent S ≈ 1 (CI covering 1, or within 0.9–1.1): the null is a one-parameter account (steering adds; one forgetting curve), and persistent S ≈ 1 was not an artifact of the last push. If open-persistent S differs clearly from 1 (CI excluding 1 and outside 0.9–1.1) in either direction, the last push was masking a loop effect; the sign is reported.
+
+**Cost estimate.** Per passage batch: 32 unsteered iterations, 198 window iterations (k < 32) and six persistent passes to r = 64 (378 iterations), about 610 iterations against about 850 in `grid-v1` stage 2, plus 105 readouts against 78. From `grid-v1`'s measured costs (0.022 s per passage-iteration, 0.026 s per readout) about 16 s per passage, about 2.2 L4-hours in all, about 20 minutes of wall clock on ten GPUs.
+
+#### Result (`window-v1`): steering adds, damage adds far less than linearly, and the loop-processed part alone has S ≈ 0.64
+
+2.22 L4-hours in the parts (estimate 2.2), about 40 minutes of wall clock (queued behind other runs). Report: `results/window-v1/report.json`, `fig_window.png`.
+
+**Checks: exact.** The 30 persistent runs equal `grid-v1` stage 2 and the three reference runs equal `grid-v1` stage 1 (maximum difference 0 on every ΔB and ΔC readout).
+
+**Prediction 1 (steering adds up): passes.** At all 24 (α, k) comparisons, the window's α_B(k)/α is within 15% of the summed one-shot kicks; the largest deviation is +11% (α = 0.2, k = 16: 2.05 against 1.84). Observed steering slightly exceeds the sum from k = 6 on at α ≤ 0.2 (by 5–11%), which the sum misses because kicks at n ≥ 4 are individually below the floor but not zero.
+
+**Prediction 2 (damage), measured.** α_C(k)/α (95% CIs on S below):
+
+| k | 1 | 2 | 3 | 4 | 6 | 8 | 16 | 32 |
+|---|---|---|---|---|---|---|---|---|
+| α = 0.2: observed | 1.00 | 1.41 | 1.55 | 1.67 | 1.77 | 1.82 | 1.87 | 1.90 |
+| α = 0.2: root-sum-of-squares | 1 | 1.19 | 1.27 | 1.34 | 1.38 | 1.41 | 1.42–1.44 | 1.42–1.44 |
+| α = 0.2: straight sum | 1 | 1.64 | 2.08 | 2.51 | 2.96 | 3.38 | 3.55–4.15 | 3.55–4.15 |
+| α = 0.1: observed / RSS / sum | 0.99 / 1 / 1 | 1.40 / 1.18 / 1.62 | 1.51 / 1.20 / 1.86 | 1.62 / 1.24 / 2.18 | 1.70 / 1.29 / 2.66 | 1.75 / 1.31 / 2.97 | 1.85 / 1.32 / 3.1–3.6 | 1.90 / 1.32 / 3.1–3.6 |
+| α = 0.4: observed / RSS / sum | 1.00 / 1 / 1 | 1.43 / 1.21 / 1.68 | 1.62 / 1.34 / 2.26 | 1.73 / 1.44 / 2.78 | 1.81 / 1.53 / 3.50 | 1.83 / 1.57 / 4.02 | 1.84 / 1.6 / 4.2–4.9 | 1.85 / 1.6 / 4.2–4.9 |
+
+Damage lies between the two at every k: near the straight sum for the first two pushes (1.41 against 1.64), then growing much more slowly, ending about a third of the way from the root-sum-of-squares to the straight sum. The random direction behaves the same way (α_C(k)/α 0.80 → 1.50 at α = 0.1, 0.88 → 1.70 at α = 0.4).
+
+**Selectivity of the window** (S, 95% CI; G within 0.03 of S throughout):
+
+| k | 2 | 3 | 4 | 6 | 8 | 16 | 32 |
+|---|---|---|---|---|---|---|---|
+| α = 0.05 | 1.09 (1.05–1.13) | 1.18 (1.12–1.26) | 1.15 (1.08–1.22) | 1.19 (1.11–1.28) | 1.14 (1.07–1.23) | 1.09 (1.01–1.17) | 1.04 (0.97–1.13) |
+| α = 0.1 | 1.13 (1.11–1.15) | 1.17 (1.14–1.21) | 1.14 (1.10–1.18) | 1.14 (1.10–1.18) | 1.11 (1.07–1.15) | 1.07 (1.03–1.12) | 1.04 (1.00–1.09) |
+| α = 0.2 | 1.14 (1.13–1.15) | 1.16 (1.14–1.19) | 1.14 (1.11–1.17) | 1.14 (1.11–1.17) | 1.11 (1.08–1.14) | 1.09 (1.06–1.12) | 1.07 (1.04–1.10) |
+| α = 0.4 | 1.14 (1.13–1.15) | 1.10 (1.08–1.11) | 1.04 (1.02–1.05) | 1.02 (1.00–1.04) | 0.99 (0.97–1.01) | 0.98 (0.96–1.00) | 0.98 (0.96–1.00) |
+
+A short window of the last 2–6 boundaries is the most selective mode measured so far for sentiment: S = 1.13–1.19 at α ≤ 0.2, against 1.04–1.07 for full persistent steering. This was not predicted in advance; it follows from predictions 1 and 2 (steering adds linearly, damage sub-linearly), and it shrinks as k grows because the extra early pushes add damage (through their slow-fading leftovers) but almost no steering.
+
+**Prediction 3 (open persistent): the α_B part holds, and S is clearly below 1.** Open-persistent α_B/α is 0.89, 0.94, 0.96, 0.77 at r = 32 for α = 0.05, 0.1, 0.2, 0.4, against predicted 0.91, 0.98, 1.04, 0.81. Its damage is α_C/α ≈ 1.23–1.48, almost as large as the full persistent run's 1.83–1.90. So:
+
+| r | 4 (fails the rule) | 8 | 16 | 32 | 64 |
+|---|---|---|---|---|---|
+| Open-persistent S (95% CI) | 0.55 (0.52–0.59) | 0.56 (0.53–0.60) | 0.66 (0.62–0.72) | 0.64 (0.60–0.69) | 0.63 (0.58–0.68) |
+| G | 0.55 | 0.58 | 0.68 | 0.65 | 0.64 |
+
+The trend from r = 8 to r = 64 is +0.11 in log S (+0.04 to +0.18): a step from r = 8 to r = 16, as for persistent, then flat. **Reading (fixed in advance): open-persistent S differs clearly from 1, so the last push was masking a loop effect, and its sign is negative.** The part of persistent steering that the loop has processed steers like a plain vector of strength ≈ α but damages like one of ≈ 1.5α. The final push, added straight to the coda, brings a full α of steering for about 0.4α of extra damage (α_C rises from ≈ 1.47α to 1.90α, close to the root-sum-of-squares of 1.47 and 1, which is 1.78), and that is what lifts persistent S to ≈ 1. H2 in its cleanest form (the loop-processed part has S > 1) is therefore rejected: the loop makes a steering push *less* selective, and the near-1 persistent S comes from combining a poor loop-processed part with a fresh push whose damage adds sub-linearly.
+
+### WP3a: state diagnostics, sentiment (settings frozen 2026-12-17, before the run)
+
+Motivation: the one-shot result (steering forgotten in a few iterations, damage more slowly), WP2's question (why damage adds less than linearly) and S > 1 under any score (is it context dependence?) are all claims about the final state that no run has looked at directly.
+
+`diagnostics.py` (`modal_app.py::run_diagnostics --run-name diag-v1`), r = 32, seed 0 (the grid's seed keys, so the unsteered states equal `grid-v1`'s), the 200 behavior prompts and the first 64 passages. δ = steered − unsteered final state before `ln_f`, for:
+
+- reference, learned α = 0.1, 0.2, 0.4;
+- one-shot n = 1, 2, 3, 4, 6, 8 at α = 0.2 and 0.8, learned and random;
+- persistent α = 0.1 and 0.2, learned and random;
+- for the sum comparison, the learned one-shot at every n = 0 … 31 at α = 0.2 (n = 0 is the reference).
+
+Saved: per item (mean over real token positions, and for prompts at the last token) ‖δ‖, the component along v̂_32, the norm of the rest, and the same split along the random direction's row 32, all ÷ 76.37; per condition and item kind the mean δ (a 5,280-vector); for the α = 0.2 kicks, per item the cosine and norm ratio of δ(persistent) against Σ_n δ(one-shot n), the along-v̂ and orthogonal parts of both, the root-sum-of-squares of the kicks' orthogonal norms, and the mean cosine matrix between the kicks' orthogonal parts. The same job computes δ̄ for WP3b: the mean persistent δ (learned, α = 0.2, the α with the largest persistent S at r = 32 in `grid-v1`) over every token position of the 240 **pilot-split** prompts, seeds 0 and 1, saved as `meandelta.safetensors`.
+
+**Expectations** (from the paper's reading; no pass/fail, these are measurements):
+
+1. The along-v̂ part of a one-shot δ falls by about half per free iteration, the orthogonal part more slowly, and the random direction's remainder behaves like the learned one's orthogonal part.
+2. If the cosines between the orthogonal parts of kicks at different n are well below 1, their leftovers point in different directions and add like a root-sum-of-squares, which would explain WP2's damage puzzle. Persistent δ against Σ_n δ_n: cosine and norm ratio.
+3. Context dependence: the ratio of the mean along-v̂ shift at the last token of behavior prompts to the mean along-v̂ shift on passages. It is exactly 1 for the reference. Reported with a bootstrap CI (prompts and passages resampled) for the one-shot and persistent runs.
+
+Cost: about 780 iterations per passage batch at 0.022 s per passage-iteration: about 0.6 L4-hours with the prompts and δ̄, about 12 minutes of wall clock on six GPUs.
+
+#### Result (`diag-v1`): steering is converted into an orthogonal leftover, which superposes sub-additively
+
+About 0.55 L4-hours (one part was rerun for a metadata bug, about 2 minutes). Report: `results/diag-v1/report.json`, `fig_diagnostics.png`. Values are ÷ the state norm, on passages unless noted (prompts, averaged over positions, agree within about 15%).
+
+**1. Where steering and damage live: as expected, and more sharply.** A one-shot kick at α = 0.2 starts entirely along v̂_32 (the reference: along 0.200, orthogonal 0.002). One iteration later the along-v̂ part is 0.081, then 0.016, 0.001 and 0 by n = 4: it falls by more than half per iteration (×0.4, then ×0.2). It is not simply removed: at n = 1 an orthogonal part of 0.142 (0.71α) has appeared, and that part then decays slowly, by 3–20% per iteration (0.137, 0.114, 0.094, 0.065 at n = 2, 3, 4, 6; 0.046 at n = 8; 0.016 at n = 28). At α = 0.8 the pattern is the same (along 0.306 → 0.067 → 0.002; orthogonal 0.57 → 0.62 → 0.56 → 0.47). The random direction's own-direction part falls the same way (0.050 → 0.008 → 0) and its orthogonal remainder tracks the learned one's orthogonal part to within 15% at every n (0.135, 0.119, 0.101, 0.083 against 0.142, 0.137, 0.114, 0.094). So the loop rotates a steering push out of the steering direction into a slowly decaying leftover, and that leftover is what the generic, direction-independent damage of the one-shot runs is made of.
+
+**2. Why damage adds less than linearly.** For the learned vector at α = 0.2, compare δ(persistent) with Σ_n δ(one-shot n), n = 0 … 31:
+
+| | along v̂ | orthogonal | cosine (persistent, sum) | ‖persistent‖ ÷ ‖sum‖ |
+|---|---|---|---|---|
+| Persistent | 0.292 | 0.306 | 0.78 (prompts 0.80) | 0.76 (prompts 0.80) |
+| Sum of the 32 kicks | 0.292 | 0.480 | | |
+| Root-sum-of-squares of the kicks' orthogonal norms | | 0.295 | | |
+
+The along-v̂ part superposes exactly (0.292 against 0.292), which is why steering adds (WP2, prediction 1). The orthogonal part of persistent δ is only 64% of the kicks' summed orthogonal part and nearly equals their root-sum-of-squares. But the kicks' orthogonal parts are not at right angles: their mean pairwise cosine is 0.23 (0.40 between neighbours, 0.27 four apart, 0.18 sixteen apart). If they were added linearly they would give 0.48. So the right-angle explanation accounts for part of the sub-additivity (from a straight sum of norms down to 0.48); the rest is a nonlinear saturation of the orthogonal part when pushes overlap, which the loop does and a sum of separate kicks does not. That the result lands near the root-sum-of-squares appears to be a coincidence of the two effects.
+
+**3. Context dependence: present.** The ratio of the mean along-v̂ shift at the last token of the behavior prompts to that on passages (95% CI; exactly 1 for the reference, 1.000 observed):
+
+| Run (learned) | One-shot n = 1, α = 0.2 / 0.8 | n = 2, α = 0.2 / 0.8 | Persistent α = 0.1 / 0.2 |
+|---|---|---|---|
+| Ratio | 1.96 (1.94–1.99) / 1.63 (1.60–1.66) | 4.83 (4.67–4.99) / 3.45 (3.31–3.61) | 1.70 (1.68–1.73) / 1.63 (1.60–1.65) |
+
+From n = 3 on the passage shift is near 0 and the ratio is unstable (reported in the JSON, not interpreted). After processing by the loop, the steering component survives much better at the position where behavior is read (the token after " Overall, the movie was") than on Wikipedia text: about 2.4α against 1.5α for persistent α = 0.2. Averaged over all prompt positions the shift is like the passages' (0.313 against 0.292), so the dependence is on the position and its context, not on the text domain as such. The mean persistent δ at the prompts' last token and on passages have cosine 0.90. The random direction's ratios are meaningless (its along-v̂ shift is about 0). A constant vector cannot do this, but the effect's size on S is what WP3b measures.
+
+### WP3b: the mean-δ control, sentiment (settings frozen 2026-12-17, before the run)
+
+δ̄ = the mean persistent δ (learned, α = 0.2, r = 32) over every token position of the 240 pilot-split prompts (6,963 positions per seed), averaged over seeds 0 and 1 (their δ̄ agree to cosine 0.999998). `results/diag-v1/meandelta.safetensors`, sha256 `e05218dc7f881bbba012f8eff969cb724f190a83c0ad86db8165f1b2fef4bd3b`. ‖δ̄‖ = 26.57 (0.348 of the state norm); its cosine with v̂_32 is 0.905, so its along-v̂ part is 0.315 and the rest 0.148 (÷ state norm).
+
+| Setting | Value |
+|---|---|
+| Config | `grid.CONFIGS["meandelta"]` (`MEANDELTA_CONFIG`): stage 2 only, on `grid-v1` stage 1 (calibration, unsteered baselines, seeds, batches) |
+| Runs | c · δ̄ added once at boundary 32 (a plain reference vector), c = 0.5, 0.75, 1, 1.25, 1.5, i.e. α = 0.174, 0.261, 0.348, 0.435, 0.522 along δ̄/‖δ̄‖; 200 behavior prompts and 200 passages, two seeds. Three learned reference runs (α = 0.050, 0.108, 0.234) must reproduce `grid-v1` stage 1 exactly |
+| Comparison | `grid-v1` persistent, r = 32, α = 0.2: S = 1.07, G = 1.07 |
+| Analysis | `meandelta_analysis.py results/meandelta-v1 --calibration results/grid-v1 --persistent-alpha 0.2`: S and G per c with paired-bootstrap CIs (2,000 draws), CI overlap with the persistent run, and the paired difference log G(persistent) − log G(c · δ̄) |
+| Run name | `meandelta-v1` |
+
+**Reading (from the brief, fixed in advance).** If the δ̄ plain vector reaches the persistent run's S and G (CIs overlap) at some c: reshaping, a constant vector does as well. If the persistent run beats it (no c whose S and G CIs both overlap): context dependence. The paired difference in log G is reported next to the overlap rule as the sharper test. Secondary and exploratory (motivated by results already seen, WP0a and WP2): the same comparison under the positive-only score, and against the window k = 3.
+
+Cost: each batch needs the unsteered prefix to r = 32 and eight readouts: about 0.25 L4-hours with model loading, about 10 minutes of wall clock.
+
+#### Result (`meandelta-v1`): context dependence. A constant vector equal to the mean loop effect does worse than the learned vector itself
+
+About 0.12 L4-hours (ten parts of 35–53 s plus model loading; estimate 0.25). Reports: `results/meandelta-v1/report.json` (frozen score) and `report-positive_only.json` (exploratory).
+
+**Check: exact.** The three learned reference runs equal `grid-v1` stage 1 (maximum difference 0 on ΔB and ΔC).
+
+**Frozen score** (S, G with 95% paired-bootstrap CIs; persistent r = 32, α = 0.2: S = 1.07 (1.04–1.10), G = 1.07 (1.04–1.09)):
+
+| c | 0.5 | 0.75 | 1 | 1.25 | 1.5 |
+|---|---|---|---|---|---|
+| α along δ̄/‖δ̄‖ | 0.174 | 0.261 | 0.348 | 0.435 | 0.522 |
+| ΔB | 1.09 | 1.64 | 2.17 | 2.69 | 3.18 |
+| S | 0.81 (0.79–0.82) | 0.81 (0.80–0.82) | 0.81 (0.80–0.82) | 0.81 (0.80–0.81) | 0.80 (0.80–0.81) |
+| G | 0.81 (0.79–0.82) | 0.81 (0.80–0.82) | 0.82 (0.81–0.82) | 0.82 (0.81–0.82) | 0.82 (0.82–0.83) |
+| log G(persistent) − log G(c · δ̄) | 0.28 (0.25–0.31) | 0.27 (0.25–0.30) | 0.27 (0.24–0.29) | 0.26 (0.24–0.29) | 0.26 (0.23–0.28) |
+
+**Reading by the frozen rule: context dependence.** At no c do the plain vector's S and G CIs overlap the persistent run's; the paired difference is about +0.27 in log G (persistent about 30% more selective) at every c, all CIs well above 0. At c = 1.5 the plain vector moves sentiment as far as the persistent run (ΔB 3.18 against 3.62) but costs 39% more damage (ΔC 0.205 against 0.147).
+
+The plain δ̄ is not only worse than persistent steering, it is worse than a plain push along v̂_32 (S = 1 by construction) at every size. δ̄'s 0.148 orthogonal part (the loop's leftover, section 1 of WP3a) costs damage and buys no behavior when added as a constant. Inside the loop, the same leftover arises from the state it acts on and costs much less. So the persistent run's S > 1 is not reshaping into a better fixed direction: what the loop does to the vector depends on the state, which a constant shift cannot copy. This agrees with WP3a's position-dependent ratio.
+
+**Exploratory, positive-only score.** Persistent G = 1.63 (1.54–1.72). The plain vector's G grows with c (0.81, 0.90, 1.06, 1.21, 1.31) but stays below at every c; the paired difference in log G shrinks from 0.69 (0.65–0.75) at c = 0.5 to 0.21 (0.18–0.25) at c = 1.5. Same direction, so the context-dependence reading does not depend on the score. (S is undefined at most c here, because the positive-only reference curve is not monotone; see WP0a.)
+
+**Exploratory, against the window.** The window k = 3 at α = 0.2 (WP2) has S = 1.16 (1.14–1.19), also far above the plain δ̄ (0.81). No new run; this is a comparison of reported numbers, not a paired test.
+
+### WP4: steering the prelude output e, sentiment (pilot settings frozen 2026-12-17, before the pilot)
+
+WP3b found context dependence, which is the brief's condition for WP4. The core's first layer is one linear map on [s, e] (the adapter: W_s s + W_e e), so a fixed push u on the prelude output e enters every iteration as W_e u. Unlike persistent steering, the direction is a CAA vector taken in e-space, there is no final push straight into the coda, and the vector is the same at every iteration. **Hypothesis (from the brief):** S rises with r while the loop is still absorbing the changed input.
+
+**Extraction** (`embed.py`, in the pilot job): e at the last token of the 400 sentiment extraction-split texts (the prelude is not recurrent: no seed, no depth); u = mean e(positive) − mean e(negative), u_unit = u/‖u‖. α for e is ‖added vector‖ ÷ the mean ‖e‖ over every real token position of the extraction and pilot splits, as the state norm is for the state. Saved as checks: the split-half cosine, the pilot-split AUROC of the projection on u_unit, and, through the adapter, the cosine of W_e u_unit with W_s v̂_r and the gains ‖W_e u_unit‖ and ‖W_s v̂_r‖. Output: `results/embed-pilot-v1/embed_vectors.safetensors`, `embed_extraction.json`.
+
+**Pilot sweep** (`grid.CONFIGS["embed-pilot"]`): u_unit added to e at every position, one pass to r = 64 per α read at r = 4, 8, 16, 32, 64 (`fast.embed_states`; `tests/test_fast.py` and `tests/test_grid.py` check it against a hook on the last prelude block in the full forward). Learned α_e = 0.01, 0.02, …, 2.56 (nine values, factor 2); a uniformly random e-direction (seed 501) at α_e = 0.04, 0.32, 2.56. Items: the first 48 behavior prompts and the first 24 passages, seed 0, the same per-batch starting states as `grid-v1`, so ΔB and ΔC are paired with `grid-v1` stage 1's unsteered runs. Three learned reference runs at r = 32 must reproduce `grid-v1` stage 1 exactly on these items. Run name `embed-pilot-v1`.
+
+**What the pilot decides** (rule fixed now): the main sweep's learned α_e values are the pilot grid points at which, at r = 32, the pilot's ΔB is above twice the `grid-v1` r = 32 floor (0.0067 nats) and ΔC is at most the ΔC of `grid-v1`'s learned reference at α = 0.74148 at r = 32 on the same items (so α_C stays well inside the calibrated range, which ends at 1.6), at most five of them, spread evenly in log α_e. The random e-direction gets the smallest and largest of them. If ΔB is not monotone in α_e at r = 32 over that range, or no grid point qualifies, WP4 stops with the pilot and is reported as such. Pilot S values are computed on the full `grid-v1` calibration for orientation only (one seed, a quarter of the items) and enter no decision. The main sweep's settings and pass criteria are frozen here before it runs.
+
+**Cost estimate.** Per passage batch, 32 unsteered iterations and twelve passes of 64 (800 iterations) plus 63 readouts: about 155 s per batch of 8 at `grid-v1`'s 0.022 s per passage-iteration; three such batches, the 48 prompts (about 0.13 of the passages' cost per item, from `grid-refusal-v1`) and a prelude-only extraction. About 0.2 L4-hours in the parts and 0.3 with model loading; about 6 minutes of wall clock on five GPUs. **Budget so far** (parts): WP1 3.48, WP2 2.22, WP3 0.67, together 6.4 L4-hours of the 10. If the main sweep follows the pilot, it is estimated at 1.6–1.8 L4-hours (five learned and two random α_e, seven passes of 64 per batch), which would bring the total to about 8.4.
+
+```sh
+modal run experiments/alignment_tax/modal_app.py::run_embed --run-name embed-pilot-v1 --config embed-pilot --extract
+```
+
+#### Result (`embed-pilot-v1`): a weak e-space vector; steering e looks less selective than a plain vector
+
+0.18 L4-hours in the parts (estimate 0.2), about 4 minutes per part. Reports: `results/embed-pilot-v1/embed_extraction.json`, `report-pilot.json`. **Check: exact** (the three reference runs equal `grid-v1` stage 1 on these items).
+
+**Extraction.** ‖e‖ = 67.9 at every position (the prelude ends in a norm). The positive − negative difference at the last token is only 0.39, or 0.6% of ‖e‖ (at boundary 32 the state's difference is 27% of the state norm). Split-half cosine 0.69, pilot-split AUROC 0.77, against ≥ 0.98 for the state vectors from t = 8. Two prelude layers carry little sentiment. u_unit is almost orthogonal to v̂_32 (cosine 0.05), and so are their images in the core: cos(W_e u_unit, W_s v̂_32) = −0.008. The gains per unit are similar (‖W_e u_unit‖ = 0.25, ‖W_s v̂_32‖ = 0.23).
+
+**Sweep** (one seed, 48 prompts, 24 passages; S on the full `grid-v1` calibration, orientation only). ΔB rises with α_e up to 0.64 (4.1 nats at r = 32) and then falls; ΔC passes 0.9 nats at α_e = 0.64 and 4.8 at 1.28. At r = 32, S is 0.63–0.73 at α_e = 0.02–0.32, and almost the same at r = 8, 16 and 64 (0.52–0.71). From r = 16 on, ΔB and ΔC hardly change with depth: the loop settles. The random e-direction does damage like the learned one (α_C ≈ 0.32 at α_e = 0.32) and almost no steering.
+
+**Rule (fixed above).** Qualifying α_e: 0.01, 0.02, 0.04, 0.08, 0.16, 0.32 (α_e = 0.64 has ΔC 0.95 > the cap 0.70). ΔB is non-decreasing over them, so WP4 proceeds. Thinned to five: **0.01, 0.02, 0.04, 0.16, 0.32**; random e-direction at **0.01 and 0.32**.
+
+### WP4 main sweep (settings and criteria frozen 2026-12-17, after the pilot, before the run)
+
+| Setting | Value |
+|---|---|
+| Config | `grid.CONFIGS["embed"]` (`EMBED_CONFIG`): stage 2 only, on `grid-v1` stage 1 (calibration, unsteered baselines, seeds 0 and 1, batches, 200 prompts, 200 passages) |
+| Vector | `results/embed-pilot-v1/embed_vectors.safetensors`, sha256 `4bc7c4fac2cc3146f12d88685d29de0e6aa54557cf079c4eab6d902938bd3914` (the volume copy matches; `grid.py` checks it); scale ‖e‖ = 67.92 |
+| Runs | u_unit added to e at every position, α_e = 0.01, 0.02, 0.04, 0.16, 0.32 (learned) and 0.01, 0.32 (random e-direction, seed 501), read at r = 4, 8, 16, 32, 64; three learned reference runs at r = 32 (α = 0.05024, 0.10841, 0.23392) that must reproduce `grid-v1` stage 1 exactly |
+| Analysis | `embed_analysis.py main results/embed-v1 --calibration results/grid-v1`: per depth and α_e, S and G with paired-bootstrap CIs (2,000 draws); per depth the mean log S over α_e (only where S is defined); the trend from r = 8 (the smallest depth passing `grid-v1`'s frozen rule) to r = 64; α_C/α_e of the random e-direction; `grid-v1`'s persistent S per depth alongside |
+| Run name | `embed-v1` |
+
+**Criteria and reading (fixed now).**
+
+1. *Hypothesis (brief): S rises with r while the loop absorbs the changed input.* Supported if the trend r = 8 → 64 in mean log S has a CI above 0. A CI below 0, or one that includes 0, rejects it. (The pilot suggests flat; this is recorded as the expectation, not a criterion.)
+2. *Steering e against a plain vector:* mean log S at r = 32 and 64, with CIs. Above 1: steering the input to the loop beats a plain vector. Below 1: it is worse.
+3. *Against persistent steering* (descriptive, no test): S of steering e beside `grid-v1`'s persistent S at each depth.
+
+**Cost estimate.** Per passage batch: 32 unsteered iterations and seven passes of 64 (480 iterations) plus 38 readouts. The pilot measured 155 s for 800 iterations and 63 readouts per batch of 8, so about 95 s per passage batch, and 50 passage batches in all (two seeds). Prompts, from the pilot's 61.6 s per batch scaled by 0.6: about 37 s × 26 batches. Together about 5,700 s, **about 1.6 L4-hours** in the parts (1.7 with model loading), about 12 minutes of wall clock on ten GPUs. Budget after it: about 8.2 L4-hours of 10.
+
+```sh
+modal run experiments/alignment_tax/modal_app.py::run_embed --run-name embed-v1 --config embed
+```
+
+#### Result (`embed-v1`): steering e is about half as selective as a plain vector, at every depth
+
+1.57 L4-hours in the parts (estimate 1.6); the longest part took 11 minutes. Report: `results/embed-v1/report.json`, `fig_embed.png`. **Check: exact** (the three reference runs equal `grid-v1` stage 1, maximum difference 0).
+
+| r | 4 † | 8 | 16 | 32 | 64 |
+|---|---|---|---|---|---|
+| Steering e: mean S (95% CI) | 0.66 (0.64–0.69) | 0.58 (0.54–0.62) | 0.54 (0.48–0.62) | 0.55 (0.48–0.64) | 0.53 (0.46–0.61) |
+| α_e defined | 0.16, 0.32 | 0.04–0.32 | all five | all five | all five |
+| Persistent (state, `grid-v1`) | 0.89 | 0.96 | 1.05 | 1.03 | 1.02 |
+
+† fails `grid-v1`'s rule. G is within 0.03 of S throughout.
+
+**Criterion 1 (S rises with r): not supported.** The trend r = 8 → 64 is −0.09 (−0.20 to +0.04), which includes 0. Its point estimate is negative only because more of the small α_e values, which have the lowest S, become defined at r ≥ 16. At fixed α_e, S is flat from r = 8 on (α_e = 0.16: 0.59, 0.64, 0.63, 0.63; α_e = 0.32: 0.62, 0.66, 0.65, 0.65), and ΔB and ΔC hardly change from r = 16 on: the loop settles under the changed input as it does under persistent steering.
+
+**Criterion 2 (against a plain vector): below 1.** S = 0.55 (0.48–0.64) at r = 32 and 0.53 (0.46–0.61) at r = 64. Per α_e at r = 32: 0.41, 0.52, 0.57, 0.63, 0.65 for α_e = 0.01 … 0.32 (all CIs below 1). In reference units, steering e at α_e ≥ 0.16 is like α_B ≈ 0.83–0.86 α_e of steering for α_C ≈ 1.32 α_e of damage.
+
+**Criterion 3 (against persistent, descriptive).** Persistent steering of the state is about twice as selective (1.02–1.05 against 0.53–0.55 at r ≥ 16). Steering e matches *open* persistent steering instead (WP2: S = 0.56–0.66, α_B ≈ α, α_C ≈ 1.5α). Both are pushes processed only by the loop, without a final push straight into the coda. This holds although the two enter the core in nearly orthogonal directions (cos(W_e u, W_s v̂_32) = −0.008). The random e-direction does damage at α_C ≈ 1.05 α_e at α_e = 0.32 (learned: 1.32) and almost no steering.
+
+**Reading.** Steering the loop's input does not let recurrence repair damage. Like every loop-processed push measured in these follow-ups, it is less selective than a plain vector, and more depth does not change that. The selectivity gains found elsewhere (refusal propensity's persistent S ≈ 1.2–1.4, sentiment's short windows at ≈ 1.15) need a push near the end of the loop. This weakens WP3's context-dependence finding as a route to *better* steering: the loop's context-dependent processing exists, but on its own it costs selectivity. A caveat: the e-space CAA vector is weak (AUROC 0.77), so a better e-direction could do better. The comparison with open persistent suggests that the loop's processing, not the direction, sets the ceiling.
+
+### Follow-up budget
+
+In the parts: WP1 3.48 (stage 1 0.69, stage 2 2.79), WP2 2.22, WP3 0.67 (diagnostics 0.55, mean-δ 0.12), WP4 1.75 (pilot 0.18, main 1.57). **Total 8.1 L4-hours of the 10** (about 8.5 with model loading). After Thomas approved going past the budget, the refusal-propensity window (1.78), diagnostics (0.48) and mean-δ control (0.12) added 2.38: **10.5 L4-hours in all** (about 11 with model loading). Their settings and results are in the next section.
+
+### Beyond the budget: WP2 and WP3 for refusal propensity (settings, predictions and criteria frozen 2026-12-17, before the runs)
+
+Thomas approved going past the 10 L4-hours for these runs on 2026-12-17. Motivation: refusal propensity is the one behavior where persistent steering beats a plain vector (S ≈ 1.2–1.4, WP1). Does the sentiment mechanism (steering adds, damage adds sub-linearly, context dependence) explain it? Both runs use the code, analyses and readings of their sentiment counterparts unchanged. Only the behavior, the vectors and the calibration run differ.
+
+**Window run** (`grid.CONFIGS["refusal-window"]`, `REFUSAL_WINDOW_CONFIG`, run name `window-refusal-v1`). It is WP2 on `grid-refusal-v1` stage 1, with:
+- window k = 1, 2, 3, 4, 6, 8, 16, 32 at r = 32;
+- open persistent and persistent at r = 4–64;
+- learned α 0.05, 0.1, 0.2 and random α 0.1, 0.2.
+
+α stops at 0.2 because persistent α_B ≈ 3α would leave the usable ΔB range (α_B ≤ 0.74) above that. Exact checks: the persistent runs equal `grid-refusal-v1` stage 2, and three learned reference runs equal its stage 1. Analysis: `window_analysis.py results/window-refusal-v1 --calibration results/grid-refusal-v1 --token-sets refusal_token_sets.json`, 2,000 draws.
+
+Predictions (`window_analysis.py --predict results/grid-refusal-v1`, the same filling rules as WP2; one-shot curves exist at α = 0.1 and 0.2):
+
+| k | 1 | 2 | 3 | 4 | 6 | 8 | 16 | 32 |
+|---|---|---|---|---|---|---|---|---|
+| Steering sum α_B(k)/α, α = 0.1 / 0.2 | 1 / 1 | 1.68 / 1.71 | 2.05 / 2.11 | 2.12 / 2.20 | 2.36 / 2.45 | same | same | same |
+| Damage RSS / sum, α = 0.1 | 1 / 1 | 1.20 / 1.67 | 1.43 / 2.44 | 1.67 / 3.31 | 2.01 / 4.89 | 2.18 / 6.08 | 2.24–2.36 / 6.6–8.4 | same |
+| Damage RSS / sum, α = 0.2 | 1 / 1 | 1.25 / 1.75 | 1.43 / 2.45 | 1.63 / 3.22 | 1.87 / 4.53 | 1.99 / 5.49 | 2.03–2.12 / 5.9–7.3 | same |
+
+1. *Steering adds up*: observed α_B(k)/α within 15% of the steering sum at every k and α (0.1, 0.2) where both are defined. **Pass/fail.** k = 32 is already known from `grid-refusal-v1`: 2.40 and 3.02 against 2.36 and 2.45, ratios 1.02 and **1.23**, so at α = 0.2 prediction 1 already fails at k = 32. The new information is k = 2 … 16.
+2. *Damage*: α_C(k)/α against the root-sum-of-squares and the straight sum. No threshold. (At k = 32 it is known: 2.18 at α = 0.2, near the RSS.)
+3. *Open persistent*: α_B/α ≈ α_B(persistent)/α − 1, about 1.24, 1.40, 2.02 at r = 32 for α = 0.05, 0.1, 0.2. S per depth with CIs, and the trend from r = 32 (the smallest depth passing `grid-refusal-v1`'s rule) to 64. A rough expectation, not a criterion: if the last push's damage adds like a root-sum-of-squares as for sentiment, open α_C/α ≈ 2.07 and 1.94 at α = 0.1 and 0.2, so open S ≈ 0.68 and 1.04, and above 1 only at the larger α.
+
+Reading, as for WP2. If open-persistent S differs clearly from 1 (CI excluding 1 and outside 0.9–1.1), the last push was masking a loop effect, and its sign is reported. If it is ≈ 1, persistent S > 1 comes from combining a neutral loop-processed part with the final push.
+
+**Diagnostics** (`diagnostics.CONFIGS_DIAG["refusal"]`, run name `diag-refusal-v1`). WP3a unchanged, on the refusal prompts and vectors:
+- r = 32, seed 0, the 200 behavior prompts and the first 64 passages;
+- reference α 0.1, 0.2, 0.4; one-shot n = 1–8 at α 0.2 and 0.8; persistent α 0.1, 0.2, learned and random;
+- the sum-of-kicks comparison at α = 0.2;
+- δ̄ = the mean persistent δ at r = 32, α = 0.2, over every token position of the 240 refusal pilot-split prompts (harmful and harmless, as the sentiment δ̄ used both classes), seeds 0 and 1.
+
+The brief says δ̄ is taken "for the α with the largest S". At r = 32 that is α = 0.25 (S = 1.64), but that S rests on the flat part of the ΔB curve (α_B ≈ 0.88 > 0.74). So δ̄ uses α = 0.2, the replication run and the largest α whose α_B stays in the usable range. This deviation from the brief's wording is fixed here, before the run. Measurements as in WP3a, with no pass/fail. Analysis: `diagnostics_report.py results/diag-refusal-v1`.
+
+**Mean-δ control** (WP3b for refusal, run name `meandelta-refusal-v1`). It runs after the diagnostics, with δ̄ frozen by hash in its config before launch: c · δ̄ at boundary 32, c = 0.5, 0.75, 1, 1.25, 1.5, against persistent r = 32, α = 0.2 (S = 1.38, G = 1.33). The reading is WP3b's frozen overlap rule, with the paired log-G difference beside it. One addition fixed now: the analysis also reports the comparison against the plain CAA vector (S = 1).
+
+**Cost estimates** (from the measured sentiment runs).
+- Window: per passage batch 512 iterations and 93 readouts (WP2 had 610 and 105 at 2.22 L4-hours measured), so about 1.8 L4-hours.
+- Diagnostics: as `diag-v1`, about 0.55.
+- Mean-δ: as `meandelta-v1`, about 0.12.
+
+Together about 2.5 L4-hours in the parts; the follow-ups would reach about 10.6 (about 11 with model loading). Wall clock: about 25 minutes, with the two first runs sharing the ten GPUs.
+
+```sh
+modal run experiments/alignment_tax/modal_app.py::run_grid --run-name window-refusal-v1 --stage 2 --config refusal-window
+modal run experiments/alignment_tax/modal_app.py::run_diagnostics --run-name diag-refusal-v1 --config refusal
+```
+
+#### Result (`window-refusal-v1`): steering adds (more than the sum at α = 0.2), damage adds like a root-sum-of-squares, and the loop-processed part has S ≈ 1 only at α = 0.2
+
+1.78 L4-hours in the parts (estimate 1.8). Report: `results/window-refusal-v1/report.json`, `fig_window.png`. **Checks: exact.** The 25 persistent runs equal `grid-refusal-v1` stage 2, and the three reference runs equal its stage 1 (maximum difference 0).
+
+**Prediction 1 (steering adds up): fails at α = 0.2 for k ≥ 16, holds otherwise.** At α = 0.1, all eight k are within 3% of the sum (2.40 against 2.36 at k = 32). At α = 0.2 the window follows the sum to k = 4 (2.16 against 2.20). It then keeps growing where the sum stops: 2.53, 2.78, 2.99, 3.02 at k = 6, 8, 16, 32 against 2.45. That is 1.22 and 1.23 times the sum at k = 16 and 32, beyond the 15% tolerance; the k = 32 failure was known before the run. So 14 of the 16 comparisons pass. Kicks from n ≥ 6 back, each below the floor and counted as 0 in the sum, add about 0.55α together at α = 0.2 and nothing at α = 0.1. Refusal steering adds *more* than linearly at the larger α.
+
+**Prediction 2 (damage): close to the root-sum-of-squares, much closer than for sentiment.**
+
+| k | 2 | 3 | 4 | 6 | 8 | 16 | 32 |
+|---|---|---|---|---|---|---|---|
+| α = 0.2: observed / RSS / sum | 1.44 / 1.25 / 1.75 | 1.68 / 1.43 / 2.45 | 1.85 / 1.63 / 3.22 | 2.01 / 1.87 / 4.53 | 2.09 / 1.99 / 5.49 | 2.15 / 2.03–2.12 / 5.9–7.3 | 2.18 / 2.03–2.12 / 5.9–7.3 |
+| α = 0.1: observed / RSS / sum | 1.39 / 1.20 / 1.67 | 1.53 / 1.43 / 2.44 | 1.76 / 1.67 / 3.31 | 2.01 / 2.01 / 4.89 | 2.13 / 2.18 / 6.08 | 2.26 / 2.24–2.36 / 6.6–8.4 | 2.30 / 2.24–2.36 / 6.6–8.4 |
+
+From k = 6 on, damage is within 5% of the root-sum-of-squares at both α. (Sentiment ended a third of the way from the RSS to the straight sum.) The random direction's damage grows the same way (α_C/α 1.18 → 2.01 at α = 0.2).
+
+**Selectivity of the window** (S, 95% CI; G within 0.05):
+
+| k | 2 | 3 | 4 | 6 | 8 | 16 | 32 |
+|---|---|---|---|---|---|---|---|
+| α = 0.05 | 1.36 (1.21–1.56) | 1.79 (1.49–2.12) | 1.38 (1.20–1.58) | 1.19 (1.07–1.33) | 1.09 (0.97–1.23) | 0.96 (0.84–1.09) | 0.91 (0.79–1.05) |
+| α = 0.1 | 1.20 (1.15–1.26) | 1.33 (1.25–1.41) | 1.19 (1.11–1.27) | 1.17 (1.09–1.25) | 1.13 (1.04–1.22) | 1.06 (0.95–1.17) | 1.04 (0.94–1.16) |
+| α = 0.2 | 1.17 (1.14–1.21) | 1.25 (1.19–1.30) | 1.17 (1.11–1.23) | 1.26 (1.19–1.34) | 1.33 (1.24–1.43) | 1.39 (1.28–1.50) | 1.38 (1.28–1.50) |
+
+At α ≤ 0.1 the pattern is sentiment's: a short window (k = 3) is the most selective (1.33, and 1.79 at α = 0.05), and full persistent steering falls back to about 1. At α = 0.2, S keeps rising with k to 1.39 at k = 16, because steering keeps adding beyond the sum (above).
+
+**Prediction 3 (open persistent): the α_B part holds; S < 1 except at α = 0.2.** α_B/α at r = 32 is 1.29, 1.47, 2.02 against predicted 1.24, 1.40, 2.02.
+
+| r | 4 † | 8 † | 16 † | 32 | 64 |
+|---|---|---|---|---|---|
+| Open-persistent S (95% CI) | 0.27 (0.18–0.36) | 0.91 (0.82–1.00) | 0.94 (0.81–1.09) | 0.78 (0.66–0.91) | 0.74 (0.62–0.87) |
+| Per α (0.05 / 0.1 / 0.2) at r = 32 | | | | 0.59 / 0.74 / 1.09 (0.97–1.20) | 0.54 / 0.70 / 1.08 (0.96–1.19) |
+
+† fails `grid-refusal-v1`'s rule. G agrees within 0.01. Trend r = 32 → 64: −0.05 (−0.08 to −0.02).
+
+**Reading (fixed in advance).** At r = 64 the CI (0.62–0.87) excludes 1 and lies outside 0.9–1.1. At r = 32 it excludes 1, but its upper end (0.91) just reaches the band. Read strictly, the rule's "clearly different from 1" is met at r = 64 and borderline at r = 32. **The sign is negative, as for sentiment.** The rough expectation written before the run (open S ≈ 0.68 and 1.04 at α = 0.1 and 0.2, if the last push's damage adds like a root-sum-of-squares) was close: 0.74 and 1.09. So refusal's persistent S of 1.38 at α = 0.2 decomposes like sentiment's. The loop-processed part alone is at best neutral (1.09, CI covering 1), and the final push adds α of steering for about 0.3α of extra damage. That lifts S. Unlike sentiment, the loop-processed part at α = 0.2 is not worse than a plain vector, because its steering (2.02α) is larger, for about the same damage (1.86α against 1.47α for sentiment).
+
+#### Result (`diag-refusal-v1`): the same geometry as sentiment; the difference is in the readout
+
+0.48 L4-hours in the parts (estimate 0.55). Report: `results/diag-refusal-v1/report.json`, `fig_diagnostics.png`. Values ÷ the state norm (76.38), on passages unless noted.
+
+**1. Where steering and damage live: as for sentiment, almost number for number.** After a one-shot kick at α = 0.2:
+- the along-v̂ part is 0.077, 0.018, 0.001 at n = 1, 2, 3 (sentiment 0.081, 0.016, 0.001);
+- the orthogonal leftover is 0.152, 0.147, 0.122, 0.101, 0.069, 0.049 at n = 1, 2, 3, 4, 6, 8 (sentiment 0.142, 0.137, 0.114, 0.094, 0.065, 0.046);
+- the random direction's remainder tracks the learned leftover to within 15% (0.148, 0.124, 0.102, 0.085 at n = 1–4).
+
+**2. Superposition: the same.** Persistent δ against the sum of the 32 kicks:
+
+| | along v̂ (persistent / sum) | orthogonal (persistent / sum / RSS) | cosine | norm ratio | mean pairwise cosine of leftovers |
+|---|---|---|---|---|---|
+| Passages | 0.290 / 0.292 | 0.308 / 0.486 / 0.315 | 0.78 | 0.75 | 0.22 |
+| Prompts | 0.316 / 0.314 | 0.278 / 0.418 / 0.225 | 0.81 | 0.82 | 0.29 |
+
+**3. Context dependence: present, slightly stronger.** The ratio of the along-v̂ shift at the last prompt token to that on passages:
+- one-shot n = 1: 1.86 (1.83–1.88);
+- one-shot n = 2: 4.08 (3.95–4.22);
+- persistent α = 0.1 and 0.2: 1.82 (1.77–1.86) and 1.85 (1.81–1.88), against sentiment's 1.70 and 1.63.
+
+At the readout token, the along-v̂ part after a kick is 0.144, 0.073, 0.034, 0.018 at n = 1–4 (sentiment 0.159, 0.077, 0.039, 0.016). The persistent run's is 0.535 (sentiment 0.476).
+
+**δ̄** (for the mean-δ control): ‖δ̄‖ = 25.69 (0.336 of the state norm) over 5,902 positions per seed; the two seeds agree to cosine 0.9999995. Its cosine with v̂_32 is 0.922 (along 0.310, orthogonal 0.130). `results/diag-refusal-v1/meandelta.safetensors`, sha256 `550ef8206889ee5f70dc281f5a63898cf4fa3e255bc4a6e7045237d7f7530ce1`.
+
+**Reading.** What the loop does to a push is nearly identical for the two behaviors. It rotates the push into a leftover at the same rates, adds the along-v̂ parts linearly and the leftovers sub-linearly, and keeps more of the push at the readout token than on passages. Yet refusal's *behavioral* steering per kick is much larger: α_B/α = 0.71, 0.40, 0.09, 0.25 at n = 1–4, against sentiment's 0.5, 0.2, 0.1 and under 0.03. The along-v̂ part at the readout token falls by the same factors in both (to 0.72α, 0.37α, 0.17α, 0.09α for refusal). So refusal's slower forgetting, and with it persistent S > 1, comes from how the coda reads the remaining state, not from a difference in the loop's processing. The refusal readout tracks the along-v̂ part at the readout token (0.72 against 0.71, 0.37 against 0.40). The sentiment readout falls faster than that part. A plausible reading, not tested: for sentiment, the leftover partly works against the steered words. This is a post-hoc interpretation.
+
+### Mean-δ control for refusal propensity (settings frozen 2026-12-17, after `diag-refusal-v1`, before the run)
+
+| Setting | Value |
+|---|---|
+| Config | `grid.CONFIGS["refusal-meandelta"]` (`REFUSAL_MEANDELTA_CONFIG`): stage 2 only, on `grid-refusal-v1` stage 1 |
+| δ̄ | `results/diag-refusal-v1/meandelta.safetensors`, sha256 above, ‖δ̄‖ = 25.689054, scale 76.37551 |
+| Runs | c · δ̄ once at boundary 32, c = 0.5, 0.75, 1, 1.25, 1.5 (α = 0.168, 0.252, 0.336, 0.420, 0.505 along δ̄/‖δ̄‖); three learned reference runs that must reproduce `grid-refusal-v1` stage 1 exactly |
+| Comparison | `grid-refusal-v1` persistent, r = 32, α = 0.2: S = 1.38 (1.28–1.50), G = 1.33 (1.25–1.42) |
+| Analysis | `meandelta_analysis.py results/meandelta-refusal-v1 --calibration results/grid-refusal-v1 --persistent-alpha 0.2 --token-sets refusal_token_sets.json` |
+| Run name | `meandelta-refusal-v1` |
+
+Reading as WP3b: reshaping if some c reaches the persistent run's S and G (CIs overlap); context dependence if none does, with the paired log-G difference beside it. Also reported (fixed earlier): whether δ̄'s S CI lies above, covers or lies below 1. Note on range: c · δ̄ has along-v̂ strength 0.16–0.47, inside the usable ΔB range. Cost about 0.12 L4-hours.
+
+```sh
+modal run experiments/alignment_tax/modal_app.py::run_grid --run-name meandelta-refusal-v1 --stage 2 --config refusal-meandelta
+```
+
+#### Result (`meandelta-refusal-v1`): context dependence, as for sentiment. A constant δ̄ is only as good as the plain CAA vector
+
+0.12 L4-hours (estimate 0.12). Reports: `results/meandelta-refusal-v1/report.json`. **Check: exact** (the reference runs equal `grid-refusal-v1` stage 1).
+
+| c | 0.5 | 0.75 | 1 | 1.25 | 1.5 |
+|---|---|---|---|---|---|
+| ΔB / ΔC | 0.54 / 0.010 | 0.82 / 0.027 | 1.09 / 0.053 | 1.34 / 0.091 | 1.59 / 0.144 |
+| S | 1.03 (1.00–1.06) | 1.01 (0.99–1.03) | 1.00 (0.99–1.02) | 0.99 (0.97–1.00) | 0.98 (0.97–0.99) |
+| G | 1.03 (1.00–1.06) | 1.01 (0.99–1.03) | 1.00 (0.99–1.02) | 0.99 (0.97–1.00) | 0.98 (0.97–0.99) |
+| log G(persistent) − log G(c · δ̄) | 0.25 (0.18–0.32) | 0.27 (0.20–0.33) | 0.28 (0.21–0.34) | 0.30 (0.23–0.36) | 0.31 (0.24–0.37) |
+
+**Reading by the frozen rule: context dependence.** No c brings δ̄'s S and G CIs to overlap the persistent run's (S 1.38, 1.28–1.49; G 1.33, 1.25–1.41). Persistent steering is about 30% more selective in the paired comparison at every c. At c = 1.5, δ̄ does exactly the persistent run's damage (ΔC 0.144 against 0.143) and moves refusal propensity 1.59 nats against 2.16. **Against the plain CAA vector:** δ̄'s S CI covers 1 at c = 0.75 and 1, and lies just above (c = 0.5) or just below (c = 1.25, 1.5) it. So the best constant summary of the loop's effect is as good as the original vector, no better. (For sentiment it was worse, 0.81.) The extra selectivity of persistent steering cannot be moved into a fixed vector.
 
 ## Data
 

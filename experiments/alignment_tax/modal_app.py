@@ -14,6 +14,14 @@ The main grid (grid.py), stage 1 first; stage 2 only after the stage-1 report pa
     modal run experiments/alignment_tax/modal_app.py::run_grid --run-name grid-v1 --stage 1
     modal run experiments/alignment_tax/modal_app.py::run_grid --run-name grid-v1 --stage 2
 
+Follow-up WP1, the refusal-propensity grid (config "refusal" in grid.CONFIGS):
+
+    modal run experiments/alignment_tax/modal_app.py::run_grid --run-name grid-refusal-v1 --stage 1 --config refusal
+
+Follow-up WP4, steering the prelude output e: the pilot extracts the e-space vector, then sweeps α:
+
+    modal run experiments/alignment_tax/modal_app.py::run_embed --run-name embed-pilot-v1 --config embed-pilot --extract
+
 The week-1 setup checks (smoke test, exact parity with the upstream checkpoint
 code, depth independence, timing) ran from this file's `setup` function. They
 were removed after passing; see commit e70ee3a and the study README.
@@ -40,11 +48,14 @@ image = (
     .env({"HF_HOME": str(VOL / "hf"), "PYTHONPATH": "/root/project"})
     .add_local_dir(ROOT / "recurrent_steering", "/root/project/recurrent_steering",
                    ignore=["**/__pycache__/**"])
+    .add_local_file(HERE / "common.py", "/root/project/common.py")
     .add_local_file(HERE / "pilot.py", "/root/project/pilot.py")
     .add_local_file(HERE / "validate.py", "/root/project/validate.py")
     .add_local_file(HERE / "grid.py", "/root/project/grid.py")
     .add_local_file(HERE / "arc.py", "/root/project/arc.py")
     .add_local_file(HERE / "sentiment_check.py", "/root/project/sentiment_check.py")
+    .add_local_file(HERE / "diagnostics.py", "/root/project/diagnostics.py")
+    .add_local_file(HERE / "embed.py", "/root/project/embed.py")
     .add_local_dir(HERE / "data", "/root/project/data")
 )
 app = modal.App("huginn-alignment-tax", image=image)
@@ -82,31 +93,33 @@ def validate_part(run_name: str, vectors_run: str, part: int) -> dict:
 
 
 @app.function(gpu="L4", timeout=2 * 3600, volumes={str(VOL): volume})
-def grid_part(run_name: str, stage: int, part: int) -> dict:
-    """One part of the main grid (see grid.py). Writes to results/<run_name>/."""
+def grid_part(run_name: str, stage: int, part: int, config: str = "sentiment") -> dict:
+    """One part of the main grid (see grid.py) with the named config. Writes to results/<run_name>/."""
     from recurrent_steering.model import load_model
     import grid as job
 
+    cfg = job.CONFIGS[config]
     data = Path("/root/project/data")
-    spec = job.parts(stage, job.item_counts(data))[part]
+    spec = job.parts(stage, job.item_counts(data, cfg), cfg)[part]
     if (VOL / "results" / run_name / f"{spec['name']}.npz").exists():
         return {"part": part, "name": spec["name"], "skipped": "already complete"}
     model, tokenizer = load_model("cuda:0", "bfloat16")
-    summary = job.run(model, tokenizer, data, VOL / "results", run_name, stage, part)
+    summary = job.run(model, tokenizer, data, VOL / "results", run_name, stage, part, cfg)
     volume.commit()
     return summary
 
 
 @app.local_entrypoint()
-def run_grid(run_name: str = "grid-v1", stage: int = 1):
+def run_grid(run_name: str = "grid-v1", stage: int = 1, config: str = "sentiment"):
     import sys
 
     sys.path[:0] = [str(HERE), str(ROOT)]
-    from grid import item_counts, parts  # local import: only needs the part list
+    from grid import CONFIGS, item_counts, parts  # local import: only needs the part list
 
-    n = len(parts(stage, item_counts(HERE / "data")))
-    print(f"{run_name}, stage {stage}: {n} parts", flush=True)
-    for summary in grid_part.map([run_name] * n, [stage] * n, range(n), return_exceptions=True):
+    cfg = CONFIGS[config]
+    n = len(parts(stage, item_counts(HERE / "data", cfg), cfg))
+    print(f"{run_name} ({config}), stage {stage}: {n} parts", flush=True)
+    for summary in grid_part.map([run_name] * n, [stage] * n, range(n), [config] * n, return_exceptions=True):
         print(summary, flush=True)
 
 
@@ -164,8 +177,6 @@ def run_sentiment_check(run_name: str = "sentiment-check-v1"):
 
 @app.local_entrypoint()
 def run_validate(run_name: str = "validate-v1", vectors_run: str = "pilot-v1"):
-    import json
-
     import sys
 
     sys.path[:0] = [str(HERE), str(ROOT)]
@@ -182,3 +193,73 @@ def run_pilot(run_name: str = "pilot-v1", behavior: str = "refusal"):
 
     print(json.dumps(pilot.remote(run_name, behavior), indent=2))
 
+
+
+@app.function(gpu="L4", timeout=2 * 3600, volumes={str(VOL): volume})
+def diagnostics_part(run_name: str, part: int, config: str = "sentiment") -> dict:
+    """One part of the follow-up WP3a state diagnostics (see diagnostics.py)."""
+    from recurrent_steering.model import load_model
+    import diagnostics as job
+
+    cfg = job.CONFIGS_DIAG[config]
+    spec = job.parts(cfg)[part]
+    if (VOL / "results" / run_name / f"{spec['name']}.json").exists():
+        return {"part": part, "name": spec["name"], "skipped": "already complete"}
+    model, tokenizer = load_model("cuda:0", "bfloat16")
+    summary = job.run(model, tokenizer, Path("/root/project/data"), VOL / "results", run_name, part, cfg)
+    volume.commit()
+    return summary
+
+
+@app.local_entrypoint()
+def run_diagnostics(run_name: str = "diag-v1", config: str = "sentiment"):
+    import sys
+
+    sys.path[:0] = [str(HERE), str(ROOT)]
+    from diagnostics import CONFIGS_DIAG, parts
+
+    n = len(parts(CONFIGS_DIAG[config]))
+    print(f"{run_name} ({config}): {n} parts", flush=True)
+    for summary in diagnostics_part.map([run_name] * n, range(n), [config] * n, return_exceptions=True):
+        print(summary, flush=True)
+
+
+@app.function(gpu="L4", timeout=3600, volumes={str(VOL): volume})
+def embed_extract(run_name: str, config: str = "embed-pilot") -> dict:
+    """Follow-up WP4: the CAA vector for the prelude output e (see embed.py). Writes to results/<run_name>/."""
+    import json
+
+    from safetensors.torch import save_file
+
+    from recurrent_steering.model import load_model, metadata
+    import embed as job
+    import grid
+
+    cfg = grid.CONFIGS[config]
+    out = VOL / "results" / run_name
+    if (out / "embed_vectors.safetensors").exists():
+        return {"name": "embed_extract", "skipped": "already complete"}
+    model, tokenizer = load_model("cuda:0", "bfloat16")
+    tensors, summary = job.extraction(model, tokenizer, Path("/root/project/data"), cfg,
+                                      VOL / "results" / cfg["vectors_run"] / "vectors.safetensors")
+    out.mkdir(parents=True, exist_ok=True)
+    save_file(tensors, out / "embed_vectors.safetensors")
+    (out / "embed_extraction.json").write_text(json.dumps(dict(summary, model=metadata(model)), indent=1) + "\n")
+    volume.commit()
+    return {"name": "embed_extract", **{k: v for k, v in summary.items() if k != "adapter"}}
+
+
+@app.local_entrypoint()
+def run_embed(run_name: str = "embed-pilot-v1", config: str = "embed-pilot", extract: bool = False):
+    import sys
+
+    sys.path[:0] = [str(HERE), str(ROOT)]
+    from grid import CONFIGS, item_counts, parts
+
+    if extract:
+        print(embed_extract.remote(run_name, config), flush=True)
+    cfg = CONFIGS[config]
+    n = len(parts(2, item_counts(HERE / "data", cfg), cfg))
+    print(f"{run_name} ({config}), stage 2: {n} parts", flush=True)
+    for summary in grid_part.map([run_name] * n, [2] * n, range(n), [config] * n, return_exceptions=True):
+        print(summary, flush=True)
