@@ -49,7 +49,7 @@ recurrent_steering/        core package
 tests/                     unit tests on a tiny random Huginn
 experiments/alignment_tax/ the study: decisions, data, Modal app, pilots, main grid (grid.py),
                            analysis (grid_report.py, grid_analysis.py), ARC check (arc.py),
-                           sentiment generation check (sentiment_check.py)
+                           sentiment generation check (sentiment_check.py); file map in its README
 docs/proposal.md           proposal (short version)
 docs/proposal_full.md      full draft: method, run grid, analysis rules, risks
 docs/paper.md              paper draft with the results (figures in docs/figures/)

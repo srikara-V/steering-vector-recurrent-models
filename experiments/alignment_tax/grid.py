@@ -31,7 +31,7 @@ import numpy as np
 import torch
 from safetensors.torch import load_file
 
-from pilot import behavior_data, encode_row, passage_nll, prompt_batches, read_jsonl, seed_for
+from common import behavior_data, encode_row, passage_nll, prompt_batches, read_jsonl, seed_for
 from recurrent_steering.fast import decode, persistent_states, prefix, resume
 from recurrent_steering.intervention import BoundaryIntervention as BI
 from recurrent_steering.model import metadata

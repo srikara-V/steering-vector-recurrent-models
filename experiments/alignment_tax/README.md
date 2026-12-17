@@ -2,6 +2,17 @@
 
 This folder holds the proposal's experiment ([proposal](../../docs/proposal.md)). Section numbers such as "full draft §4.5" refer to the [full draft](../../docs/proposal_full.md). Compute runs on Modal. See [modal_app.py](modal_app.py).
 
+## Files
+
+The scripts are flat modules that import each other by name (Modal mounts them side by side), so run them from the repository root as shown in each docstring.
+
+| Role | Files |
+|---|---|
+| Frozen data | `prepare_data.py` → `data/` (refusal splits, neutral passages, ARC), `prepare_sentiment.py` → `data/sentiment/`, `sentiment_word_sets.json` (ΔB word sets) |
+| GPU jobs (run through `modal_app.py`) | `pilot.py`, `validate.py`, `grid.py`, `arc.py`, `sentiment_check.py`; shared helpers in `common.py` |
+| Analysis (local, CPU) | `pilot_report.py`, `validate_report.py`, `grid_report.py` (stage-1 gate), `grid_analysis.py` (S, intervals, figures); shared palette and ΔB score in `report_common.py` |
+| Results | `results/<run-name>/`: reports, configs and figures are tracked; raw per-part outputs stay on the volume |
+
 ## Decisions
 
 These were made after the full draft and are binding for the main runs.

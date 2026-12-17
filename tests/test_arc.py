@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments" / "al
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import arc  # noqa: E402
-from pilot import prompt_batches, seed_for  # noqa: E402
+from common import prompt_batches, seed_for  # noqa: E402
 from recurrent_steering.intervention import BoundaryIntervention as BI  # noqa: E402
 from test_grid import tiny_model  # noqa: E402
 

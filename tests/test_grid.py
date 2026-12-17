@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments" / "al
 
 import grid  # noqa: E402
 import grid_report  # noqa: E402
-from pilot import prompt_batches, seed_for  # noqa: E402
+from common import prompt_batches, seed_for  # noqa: E402
 from recurrent_steering._huginn.raven_config_minimal import RavenConfig  # noqa: E402
 from recurrent_steering._huginn.raven_modeling_minimal import RavenForCausalLM  # noqa: E402
 from recurrent_steering.intervention import BoundaryIntervention as BI  # noqa: E402

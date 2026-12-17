@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 
 from grid import Condition
-from pilot_report import RAMP, INK_2, GRID, behavior_score
+from report_common import GRID, INK_2, RAMP, behavior_score
 from recurrent_steering.selectivity import Curve, Floor
 
 HERE = Path(__file__).resolve().parent

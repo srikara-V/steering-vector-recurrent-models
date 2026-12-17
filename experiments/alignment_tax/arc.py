@@ -27,7 +27,7 @@ import torch
 from safetensors.torch import load_file
 
 from grid import CONFIG as GRID, Condition, final_states, matched_random
-from pilot import prompt_batches, read_jsonl, seed_for
+from common import prompt_batches, read_jsonl, seed_for
 from recurrent_steering.fast import decode, prefix
 from recurrent_steering.model import metadata
 

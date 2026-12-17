@@ -35,7 +35,7 @@ import numpy as np
 
 from grid import Condition
 from grid_report import assemble, check_stage1
-from pilot_report import AQUA, BLUE, GRID, INK_2, ORANGE, RAMP, behavior_score
+from report_common import AQUA, BLUE, GRID, INK_2, ORANGE, RAMP, behavior_score
 from recurrent_steering.selectivity import (
     Curve, Floor, Interval, Reference, bootstrap, bootstrap_trend, convert, forgetting_curve, mean_log_s,
 )

@@ -28,7 +28,7 @@ import torch
 from safetensors.torch import load_file
 
 from grid import CONFIG as GRID, Condition, matched_random
-from pilot import behavior_data, encode_row, read_jsonl, seed_for
+from common import behavior_data, encode_row, read_jsonl, seed_for
 from recurrent_steering.intervention import BoundaryIntervention as BI
 from recurrent_steering.model import generate, metadata
 

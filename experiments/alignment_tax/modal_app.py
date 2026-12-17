@@ -40,6 +40,7 @@ image = (
     .env({"HF_HOME": str(VOL / "hf"), "PYTHONPATH": "/root/project"})
     .add_local_dir(ROOT / "recurrent_steering", "/root/project/recurrent_steering",
                    ignore=["**/__pycache__/**"])
+    .add_local_file(HERE / "common.py", "/root/project/common.py")
     .add_local_file(HERE / "pilot.py", "/root/project/pilot.py")
     .add_local_file(HERE / "validate.py", "/root/project/validate.py")
     .add_local_file(HERE / "grid.py", "/root/project/grid.py")
@@ -164,8 +165,6 @@ def run_sentiment_check(run_name: str = "sentiment-check-v1"):
 
 @app.local_entrypoint()
 def run_validate(run_name: str = "validate-v1", vectors_run: str = "pilot-v1"):
-    import json
-
     import sys
 
     sys.path[:0] = [str(HERE), str(ROOT)]
