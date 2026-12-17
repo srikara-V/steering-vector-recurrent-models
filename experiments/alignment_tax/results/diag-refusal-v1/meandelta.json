@@ -1,0 +1,27 @@
+{
+ "spec": {
+  "kind": "meandelta",
+  "name": "meandelta"
+ },
+ "seconds": 103.6,
+ "scale": 76.3755111694336,
+ "vectors_sha256": "0af7aa567b55e60fa65a097eb9ae7333b15648a993e62a80fbfbb442bc2b9d4d",
+ "model": {
+  "model": "tomg-group-umd/huginn-0125",
+  "model_revision": "bb6621b65e90b6a4b9b29ef88dc83866d450470c",
+  "upstream_revision": "1ea7220ec7eb42d13e89db0663df254d0bcdc28e",
+  "python": "3.12.16",
+  "torch": "2.7.1+cu126",
+  "transformers": "4.53.3",
+  "dtype": "torch.bfloat16",
+  "device": "cuda:0",
+  "position_policy": "every position of the current input",
+  "boundary": "before shared recurrence at j=0, after j applications otherwise; before ln_f",
+  "cache": "HuginnDynamicCache/full for generation; none for prompt scores and traces"
+ },
+ "counts": {
+  "count_seed0": 5902.0,
+  "count_seed1": 5902.0
+ },
+ "norm": 25.689054489135742
+}

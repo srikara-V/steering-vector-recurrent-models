@@ -41,6 +41,13 @@ class ConfigTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "sha256"):
                 grid.meandelta_direction(results, bad)
 
+    def test_refusal_config(self):
+        cfg = grid.CONFIGS["refusal-meandelta"]
+        self.assertEqual((cfg["behavior"], cfg["calibration_run"], cfg["meandelta"]["run"]),
+                         ("refusal", "grid-refusal-v1", "diag-refusal-v1"))
+        self.assertEqual(cfg["meandelta_alphas"], [0.168176, 0.252264, 0.336352, 0.42044, 0.504528])
+        self.assertEqual(len(grid.conditions(2, cfg)), 5 + 3)
+
 
 def synthetic(plain_gain: float):
     """A persistent run at (α_B, α_C) = (0.3, 0.25), and plain runs c·δ̄ that steer

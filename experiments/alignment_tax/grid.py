@@ -147,7 +147,14 @@ EMBED_CONFIG = embed_config(
 REFUSAL_WINDOW_CONFIG = window_config(REFUSAL_CONFIG, [0.05, 0.1, 0.2], [0.1, 0.2], "grid-refusal-v1")
 
 CONFIGS = {"sentiment": CONFIG, "refusal": REFUSAL_CONFIG, "window": WINDOW_CONFIG, "meandelta": MEANDELTA_CONFIG,
-           "embed-pilot": EMBED_PILOT_CONFIG, "embed": EMBED_CONFIG, "refusal-window": REFUSAL_WINDOW_CONFIG}
+           "embed-pilot": EMBED_PILOT_CONFIG, "embed": EMBED_CONFIG, "refusal-window": REFUSAL_WINDOW_CONFIG,
+           "refusal-meandelta": None}
+
+# WP3b for refusal propensity: δ̄ from diag-refusal-v1 (persistent, α = 0.2, pilot-split prompts, seeds 0 and 1).
+REFUSAL_MEANDELTA_CONFIG = meandelta_config(
+    REFUSAL_CONFIG, "grid-refusal-v1", "diag-refusal-v1",
+    "550ef8206889ee5f70dc281f5a63898cf4fa3e255bc4a6e7045237d7f7530ce1", delta_norm=25.689054, scale=76.37551)
+CONFIGS["refusal-meandelta"] = REFUSAL_MEANDELTA_CONFIG
 
 SEED_KEYS = {"prompts": "eval", "passages": "passage"}  # the pilot's sweep keys
 

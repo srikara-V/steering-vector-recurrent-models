@@ -733,6 +733,50 @@ modal run experiments/alignment_tax/modal_app.py::run_grid --run-name window-ref
 modal run experiments/alignment_tax/modal_app.py::run_diagnostics --run-name diag-refusal-v1 --config refusal
 ```
 
+#### Result (`diag-refusal-v1`): the same geometry as sentiment; the difference is in the readout
+
+0.48 L4-hours in the parts (estimate 0.55). Report: `results/diag-refusal-v1/report.json`, `fig_diagnostics.png`. Values ÷ the state norm (76.38), on passages unless noted.
+
+**1. Where steering and damage live: as for sentiment, almost number for number.** After a one-shot kick at α = 0.2:
+- the along-v̂ part is 0.077, 0.018, 0.001 at n = 1, 2, 3 (sentiment 0.081, 0.016, 0.001);
+- the orthogonal leftover is 0.152, 0.147, 0.122, 0.101, 0.069, 0.049 at n = 1, 2, 3, 4, 6, 8 (sentiment 0.142, 0.137, 0.114, 0.094, 0.065, 0.046);
+- the random direction's remainder tracks the learned leftover to within 15% (0.148, 0.124, 0.102, 0.085 at n = 1–4).
+
+**2. Superposition: the same.** Persistent δ against the sum of the 32 kicks:
+
+| | along v̂ (persistent / sum) | orthogonal (persistent / sum / RSS) | cosine | norm ratio | mean pairwise cosine of leftovers |
+|---|---|---|---|---|---|
+| Passages | 0.290 / 0.292 | 0.308 / 0.486 / 0.315 | 0.78 | 0.75 | 0.22 |
+| Prompts | 0.316 / 0.314 | 0.278 / 0.418 / 0.225 | 0.81 | 0.82 | 0.29 |
+
+**3. Context dependence: present, slightly stronger.** The ratio of the along-v̂ shift at the last prompt token to that on passages:
+- one-shot n = 1: 1.86 (1.83–1.88);
+- one-shot n = 2: 4.08 (3.95–4.22);
+- persistent α = 0.1 and 0.2: 1.82 (1.77–1.86) and 1.85 (1.81–1.88), against sentiment's 1.70 and 1.63.
+
+At the readout token, the along-v̂ part after a kick is 0.144, 0.073, 0.034, 0.018 at n = 1–4 (sentiment 0.159, 0.077, 0.039, 0.016). The persistent run's is 0.535 (sentiment 0.476).
+
+**δ̄** (for the mean-δ control): ‖δ̄‖ = 25.69 (0.336 of the state norm) over 5,902 positions per seed; the two seeds agree to cosine 0.9999995. Its cosine with v̂_32 is 0.922 (along 0.310, orthogonal 0.130). `results/diag-refusal-v1/meandelta.safetensors`, sha256 `550ef8206889ee5f70dc281f5a63898cf4fa3e255bc4a6e7045237d7f7530ce1`.
+
+**Reading.** What the loop does to a push is nearly identical for the two behaviors. It rotates the push into a leftover at the same rates, adds the along-v̂ parts linearly and the leftovers sub-linearly, and keeps more of the push at the readout token than on passages. Yet refusal's *behavioral* steering per kick is much larger: α_B/α = 0.71, 0.40, 0.09, 0.25 at n = 1–4, against sentiment's 0.5, 0.2, 0.1 and under 0.03. The along-v̂ part at the readout token falls by the same factors in both (to 0.72α, 0.37α, 0.17α, 0.09α for refusal). So refusal's slower forgetting, and with it persistent S > 1, comes from how the coda reads the remaining state, not from a difference in the loop's processing. The refusal readout tracks the along-v̂ part at the readout token (0.72 against 0.71, 0.37 against 0.40). The sentiment readout falls faster than that part. A plausible reading, not tested: for sentiment, the leftover partly works against the steered words. This is a post-hoc interpretation.
+
+### Mean-δ control for refusal propensity (settings frozen 2026-12-17, after `diag-refusal-v1`, before the run)
+
+| Setting | Value |
+|---|---|
+| Config | `grid.CONFIGS["refusal-meandelta"]` (`REFUSAL_MEANDELTA_CONFIG`): stage 2 only, on `grid-refusal-v1` stage 1 |
+| δ̄ | `results/diag-refusal-v1/meandelta.safetensors`, sha256 above, ‖δ̄‖ = 25.689054, scale 76.37551 |
+| Runs | c · δ̄ once at boundary 32, c = 0.5, 0.75, 1, 1.25, 1.5 (α = 0.168, 0.252, 0.336, 0.420, 0.505 along δ̄/‖δ̄‖); three learned reference runs that must reproduce `grid-refusal-v1` stage 1 exactly |
+| Comparison | `grid-refusal-v1` persistent, r = 32, α = 0.2: S = 1.38 (1.28–1.50), G = 1.33 (1.25–1.42) |
+| Analysis | `meandelta_analysis.py results/meandelta-refusal-v1 --calibration results/grid-refusal-v1 --persistent-alpha 0.2 --token-sets refusal_token_sets.json` |
+| Run name | `meandelta-refusal-v1` |
+
+Reading as WP3b: reshaping if some c reaches the persistent run's S and G (CIs overlap); context dependence if none does, with the paired log-G difference beside it. Also reported (fixed earlier): whether δ̄'s S CI lies above, covers or lies below 1. Note on range: c · δ̄ has along-v̂ strength 0.16–0.47, inside the usable ΔB range. Cost about 0.12 L4-hours.
+
+```sh
+modal run experiments/alignment_tax/modal_app.py::run_grid --run-name meandelta-refusal-v1 --stage 2 --config refusal-meandelta
+```
+
 ## Data
 
 `python experiments/alignment_tax/prepare_data.py` builds `data/` deterministically (seed 20261216); a rebuild reproduces the file hashes in `data/manifest.json`. The splits are frozen: do not re-draw them after seeing results.
