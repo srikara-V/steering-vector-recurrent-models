@@ -352,6 +352,50 @@ Criterion (fixed in the brief): under each score that passes the selection rule,
 
 The positive-only score fails the rule because log P(positive words) peaks at α ≈ 0.5 (+0.71 nats at r = 32) and then falls (+0.14 at α = 1.6): a plain vector cannot raise the positive words beyond that. Persistent steering at α = 0.2 raises them by +0.86 nats, more than the plain vector reaches at any α, at ΔC = 0.15. S under this score is unreliable (it inverts a curve near its peak; r = 8 even gives 0.05), but G, which does not invert, is 1.17–1.63 per α at r = 32. This is an exploratory observation from a score that fails the rule, seen after the fact. It is a candidate for the WP3 mean-δ control (is it reshaping or context dependence?), not a result.
 
+### WP1: refusal-propensity grid (settings and criteria frozen 2026-12-17, before any run)
+
+Motivation: the refusal pilot's preview (0c above) showed persistent S = 1.40 (1.28–1.53) at α = 0.2, where sentiment gave 1.08. That preview is one seed, 64 passages and one α, and the direction is forgotten more slowly than sentiment's (one-shot steering keeps 26–39% after four iterations, against under 3%). The behavior is named **refusal propensity**: the first-token log-odds of a refusal opener, ΔB = log P(R) − log P(C) with R = {Unfortunately, I'm, As} and C = {The, 1, There, A} (`refusal_token_sets.json`). The claim that Huginn can be steered to *refuse* stays rejected (validation above). Adding a second behavior goes beyond the proposal's single behavior; the paper says so.
+
+| Setting | Value | Why |
+|---|---|---|
+| Config | `grid.CONFIGS["refusal"]` (`REFUSAL_CONFIG`) | Same code path as `grid-v1`; `tests/test_grid.py::test_named_configs` checks that it differs from the sentiment config only in the rows below |
+| Vectors | `results/pilot-v1/vectors.safetensors`, sha256 `0af7aa567b55e60fa65a097eb9ae7333b15648a993e62a80fbfbb442bc2b9d4d` (the volume copy matches; `grid.py` checks it) | Extracted at r = 64 in the pilot, not re-extracted |
+| Prompts | `data/behavior_eval.jsonl` (200 harmless Alpaca instructions, chat template) | `common.BEHAVIORS["refusal"]` |
+| Candidates | `results/pilot-v1/first_tokens.json` (89 tokens) | As the pilot |
+| Depths, seeds, batching, random-direction seed, `min_elasticity`, selection rule, noise floor | As `grid-v1` | Same analysis, comparable results |
+| Reference α | The same 16 values, 0.005–1.6 | Same calibration density |
+| One-shot | r = 32; n = 1, 2, 3, 4, 6, 8, 16, 28; learned α = 0.1, 0.2, 0.4, 0.8; random α = 0.2, 0.8 | As `grid-v1` |
+| Persistent | r = 4, 8, 16, 32, 64; learned α = 0.05, 0.1, 0.15, 0.2, 0.25; random α = 0.1, 0.2 | The preview's effect is at moderate α. The refusal ΔB curve is usable only up to α_B ≈ 0.8 (local slope below 0.5 above that), and persistent α_B ≈ 3α, so α stops at 0.25 |
+| Run name | `grid-refusal-v1` | — |
+| Analysis | `grid_report.py` and `grid_analysis.py` (and `--gain`) with `--token-sets refusal_token_sets.json`, loss budget 0.1 nats, 2,000 draws | As `grid-v1` |
+
+```sh
+modal run experiments/alignment_tax/modal_app.py::run_grid --run-name grid-refusal-v1 --stage 1 --config refusal
+modal volume get huginn-alignment-tax results/grid-refusal-v1 experiments/alignment_tax/results/
+python experiments/alignment_tax/grid_report.py experiments/alignment_tax/results/grid-refusal-v1 \
+    --token-sets experiments/alignment_tax/refusal_token_sets.json --pilot experiments/alignment_tax/results/pilot-v1
+# stage 2 on the depths that pass, then:
+python experiments/alignment_tax/grid_analysis.py experiments/alignment_tax/results/grid-refusal-v1 \
+    --token-sets experiments/alignment_tax/refusal_token_sets.json        # and again with --gain
+```
+
+**Pass criteria.**
+
+1. *Stage-1 gate*: the frozen selection rule at each depth (ΔB non-decreasing over α ≤ 1.2, above the floor at every α, learned above random at every α ≤ 0.54). S enters no decision at a depth that fails. The unsteered r = 32 runs must reproduce the pilot's exactly (`--pilot`).
+2. *Replication*: persistent S at r = 32, α = 0.2 has a 95% CI above 1 (two seeds, 200 passages; paired bootstrap of that run alone), and G at the same run is above 1.
+3. *H2 as pre-registered*: mean log S over the persistent α values is above 0 (CI) at the settled depths (r = 16, 32, 64, those that pass the rule), and the trend from the smallest passing depth to r = 64 excludes 0.
+4. *By α*: S and G with CIs for each α at each depth. **Prediction from the preview**: S ≈ 1 at α = 0.05 (the preview gave 0.95, CI 0.79–1.16) rising to about 1.3–1.4 by α = 0.2.
+
+**Interpretation, fixed in advance.**
+
+| Outcome | Reading |
+|---|---|
+| Criteria 2 and 3 hold | A behavior where persistent steering beats a plain vector. WP3 then decides between reshaping and context dependence. |
+| Criterion 2 holds, S flat across depth once settled | "S above 1 but flat: the vector is reshaped". Still WP3. |
+| Criterion 2 fails | The preview did not replicate. Reported; the null then covers two behaviors. |
+
+**Cost estimate.** Stage 1 as `grid-v1` (0.72 L4-hours): about 0.75 L4-hours, about 10 minutes of wall clock on ten GPUs. Stage 2 has one more persistent α pass per direction-α pair than `grid-v1` (7 against 6 passes to r = 64 per batch), so about 2.9 L4-hours against 2.7, about 25 minutes of wall clock. WP1 in all: about 3.7 L4-hours.
+
 ## Data
 
 `python experiments/alignment_tax/prepare_data.py` builds `data/` deterministically (seed 20261216); a rebuild reproduces the file hashes in `data/manifest.json`. The splits are frozen: do not re-draw them after seeing results.

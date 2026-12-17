@@ -17,6 +17,15 @@ def logsumexp(x, axis=-1):
     return (m + np.log(np.exp(x - m).sum(axis=axis, keepdims=True))).squeeze(axis)
 
 
+def delta_b_label(sets: dict) -> str:
+    """Axis label for ΔB under these token sets."""
+    if "refusal" in sets:
+        return "ΔB (refusal − compliance openers, nats)"
+    pos, neg = sets["positive"], sets["negative"]
+    return ("ΔB (positive − negative words, nats)" if pos and neg
+            else "ΔB (log P positive words, nats)" if pos else "ΔB (−log P negative words, nats)")
+
+
 def behavior_score(lp: np.ndarray, candidates: np.ndarray, sets: dict) -> np.ndarray:
     """log P(first set) - log P(second set) over the last axis of candidate log-probs.
 

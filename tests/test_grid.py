@@ -5,6 +5,7 @@ state, the split into parts must not change any number, and the report must
 reassemble the parts.
 """
 
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -18,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments" / "al
 import grid  # noqa: E402
 import grid_report  # noqa: E402
 from common import prompt_batches, seed_for  # noqa: E402
+from report_common import behavior_score  # noqa: E402
 from recurrent_steering._huginn.raven_config_minimal import RavenConfig  # noqa: E402
 from recurrent_steering._huginn.raven_modeling_minimal import RavenForCausalLM  # noqa: E402
 from recurrent_steering.intervention import BoundaryIntervention as BI  # noqa: E402
@@ -72,6 +74,28 @@ class GridTests(unittest.TestCase):
                 self.assertEqual(covered[0][0], 0)
                 self.assertEqual(covered[-1][1], 200)
                 self.assertTrue(all(a[1] == b[0] for a, b in zip(covered, covered[1:])))
+
+    def test_named_configs(self):
+        """The sentiment config is still grid-v1's frozen one; the refusal config differs only where WP1 says."""
+        frozen = json.loads((Path(__file__).resolve().parents[1] / "experiments" / "alignment_tax" / "results"
+                             / "grid-v1" / "config.json").read_text())["config"]
+        self.assertEqual(json.loads(json.dumps(grid.CONFIGS["sentiment"])), frozen)
+        refusal = grid.CONFIGS["refusal"]
+        changed = {k for k in refusal if refusal[k] != grid.CONFIG[k]}
+        self.assertEqual(changed, {"behavior", "vectors_run", "vectors_sha256", "persistent_alphas",
+                                   "persistent_random_alphas"})
+        self.assertEqual(len(grid.conditions(2, refusal)), 8 * 4 + 8 * 2 + 5 * 5 + 5 * 2)
+        data = Path(__file__).resolve().parents[1] / "experiments" / "alignment_tax" / "data"
+        self.assertEqual(grid.item_counts(data, refusal), {"prompts": 200, "passages": 200})
+
+    def test_one_sided_scores(self):
+        lp = np.log(np.array([[0.1, 0.2, 0.3, 0.4]]))
+        cand = np.array(CANDIDATES)
+        np.testing.assert_allclose(behavior_score(lp, cand, {"positive": [3, 5], "negative": []}), [np.log(0.3)])
+        np.testing.assert_allclose(behavior_score(lp, cand, {"positive": [], "negative": [7, 9]}), [-np.log(0.7)])
+        np.testing.assert_allclose(behavior_score(lp, cand, {"refusal": [3], "compliance": [9]}), [np.log(0.25)])
+        with self.assertRaises(ValueError):
+            behavior_score(lp, cand, {"positive": [], "negative": []})
 
     def test_matched_random_keeps_cosines(self):
         g = torch.Generator().manual_seed(2)

@@ -35,7 +35,7 @@ import numpy as np
 
 from grid import Condition
 from grid_report import assemble, check_stage1
-from report_common import AQUA, BLUE, GRID, INK_2, ORANGE, RAMP, behavior_score
+from report_common import AQUA, BLUE, GRID, INK_2, ORANGE, RAMP, behavior_score, delta_b_label
 from recurrent_steering.selectivity import (
     Curve, Floor, Interval, Reference, bootstrap, bootstrap_both, bootstrap_trend, convert, forgetting_curve, gain,
     mean_log_s,
@@ -243,9 +243,18 @@ def gain_group(data: Data, conds: list[Condition], draws: int, seed: int) -> dic
     both = bootstrap_both(data.reference[depth], [data.runs[c] for c in conds], data.floor[depth],
                           draws=draws, seed=seed)
     pts = [gain_point(data, c) for c in conds]
+    per_alpha = {}
+    for c, pt in zip(conds, pts):
+        one = bootstrap_both(data.reference[depth], [data.runs[c]], data.floor[depth], draws=draws, seed=seed)
+        per_alpha[c.alpha] = dict(s=pt["s"], g=pt["g"], alpha_b=pt["alpha_b"], alpha_c=pt["alpha_c"],
+                                  s_ci=_ci(one["s"]), g_ci=_ci(one["g"]))
     return dict(s_alphas_defined=[p["alpha"] for p in pts if p["s"] is not None],
                 g_alphas_defined=[p["alpha"] for p in pts if p["g"] is not None and p["g"] > 0],
-                s=interval(both["s"]), g=interval(both["g"]))
+                s=interval(both["s"]), g=interval(both["g"]), per_alpha=per_alpha)
+
+
+def _ci(x: Interval) -> list[float] | None:
+    return [float(np.exp(x.low)), float(np.exp(x.high))] if np.isfinite(x.low) else None
 
 
 def gain_report(data: Data, passing: dict, draws: int) -> dict:
@@ -294,7 +303,7 @@ def _errorbar(ax, xs, groups, color, label, hollow=()):
         ax.plot(*zip(*defined), color=color, lw=1.5, label=label)
 
 
-def figures(run: Path, data: Data, report: dict):
+def figures(run: Path, data: Data, report: dict, b_label: str = "ΔB (positive − negative words, nats)"):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -363,7 +372,7 @@ def figures(run: Path, data: Data, report: dict):
         ax.scatter(*zip(*pts), color=AQUA, marker="D", s=24, zorder=3, label="persistent")
     ax.set_xscale("log")
     ax.set_yscale("log")
-    ax.set(xlabel="ΔC (next-token loss, nats)", ylabel="ΔB (positive − negative words, nats)",
+    ax.set(xlabel="ΔC (next-token loss, nats)", ylabel=b_label,
            title=f"Raw tradeoff at r = {r}")
     ax.legend(frameon=False, fontsize=7, loc="lower right")
     fig.tight_layout()
@@ -429,7 +438,8 @@ def main():
     parser.add_argument("--gain", action="store_true",
                         help="write report-stage2-gain.json (S and G per run and group) instead of the main report")
     args = parser.parse_args()
-    data, passing = load(args.run, json.loads(args.token_sets.read_text()))
+    sets = json.loads(args.token_sets.read_text())
+    data, passing = load(args.run, sets)
     if args.gain:
         report = gain_report(data, passing, args.draws)
         (args.run / "report-stage2-gain.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
@@ -437,7 +447,7 @@ def main():
         return
     report = analyze(data, passing, args.loss_budget, args.draws)
     (args.run / "report-stage2.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
-    figures(args.run, data, report)
+    figures(args.run, data, report, delta_b_label(sets))
     print(summary(report))
 
 

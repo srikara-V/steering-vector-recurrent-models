@@ -14,6 +14,10 @@ The main grid (grid.py), stage 1 first; stage 2 only after the stage-1 report pa
     modal run experiments/alignment_tax/modal_app.py::run_grid --run-name grid-v1 --stage 1
     modal run experiments/alignment_tax/modal_app.py::run_grid --run-name grid-v1 --stage 2
 
+Follow-up WP1, the refusal-propensity grid (config "refusal" in grid.CONFIGS):
+
+    modal run experiments/alignment_tax/modal_app.py::run_grid --run-name grid-refusal-v1 --stage 1 --config refusal
+
 The week-1 setup checks (smoke test, exact parity with the upstream checkpoint
 code, depth independence, timing) ran from this file's `setup` function. They
 were removed after passing; see commit e70ee3a and the study README.
@@ -83,31 +87,33 @@ def validate_part(run_name: str, vectors_run: str, part: int) -> dict:
 
 
 @app.function(gpu="L4", timeout=2 * 3600, volumes={str(VOL): volume})
-def grid_part(run_name: str, stage: int, part: int) -> dict:
-    """One part of the main grid (see grid.py). Writes to results/<run_name>/."""
+def grid_part(run_name: str, stage: int, part: int, config: str = "sentiment") -> dict:
+    """One part of the main grid (see grid.py) with the named config. Writes to results/<run_name>/."""
     from recurrent_steering.model import load_model
     import grid as job
 
+    cfg = job.CONFIGS[config]
     data = Path("/root/project/data")
-    spec = job.parts(stage, job.item_counts(data))[part]
+    spec = job.parts(stage, job.item_counts(data, cfg), cfg)[part]
     if (VOL / "results" / run_name / f"{spec['name']}.npz").exists():
         return {"part": part, "name": spec["name"], "skipped": "already complete"}
     model, tokenizer = load_model("cuda:0", "bfloat16")
-    summary = job.run(model, tokenizer, data, VOL / "results", run_name, stage, part)
+    summary = job.run(model, tokenizer, data, VOL / "results", run_name, stage, part, cfg)
     volume.commit()
     return summary
 
 
 @app.local_entrypoint()
-def run_grid(run_name: str = "grid-v1", stage: int = 1):
+def run_grid(run_name: str = "grid-v1", stage: int = 1, config: str = "sentiment"):
     import sys
 
     sys.path[:0] = [str(HERE), str(ROOT)]
-    from grid import item_counts, parts  # local import: only needs the part list
+    from grid import CONFIGS, item_counts, parts  # local import: only needs the part list
 
-    n = len(parts(stage, item_counts(HERE / "data")))
-    print(f"{run_name}, stage {stage}: {n} parts", flush=True)
-    for summary in grid_part.map([run_name] * n, [stage] * n, range(n), return_exceptions=True):
+    cfg = CONFIGS[config]
+    n = len(parts(stage, item_counts(HERE / "data", cfg), cfg))
+    print(f"{run_name} ({config}), stage {stage}: {n} parts", flush=True)
+    for summary in grid_part.map([run_name] * n, [stage] * n, range(n), [config] * n, return_exceptions=True):
         print(summary, flush=True)
 
 

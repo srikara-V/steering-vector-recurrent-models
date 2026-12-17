@@ -59,6 +59,20 @@ CONFIG = dict(
     min_elasticity=0.5,
 )
 
+# Follow-up WP1 (study README, "WP1: refusal-propensity grid"): the harmful-vs-harmless
+# vector from the refusal pilot, scored as refusal propensity (first-token log-odds of
+# a refusal opener). Everything else as for sentiment, except the persistent α values.
+REFUSAL_CONFIG = dict(
+    CONFIG,
+    behavior="refusal",
+    vectors_run="pilot-v1",
+    vectors_sha256="0af7aa567b55e60fa65a097eb9ae7333b15648a993e62a80fbfbb442bc2b9d4d",
+    persistent_alphas=[0.05, 0.1, 0.15, 0.2, 0.25],
+    persistent_random_alphas=[0.1, 0.2],
+)
+
+CONFIGS = {"sentiment": CONFIG, "refusal": REFUSAL_CONFIG}
+
 SEED_KEYS = {"prompts": "eval", "passages": "passage"}  # the pilot's sweep keys
 
 

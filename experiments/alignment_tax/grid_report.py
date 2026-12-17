@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 
 from grid import Condition
-from report_common import GRID, INK_2, RAMP, behavior_score
+from report_common import GRID, INK_2, RAMP, behavior_score, delta_b_label
 from recurrent_steering.selectivity import Curve, Floor
 
 HERE = Path(__file__).resolve().parent
@@ -134,7 +134,7 @@ def figure(run: Path, report: dict):
     a = np.array(report["alphas"])
     colors = RAMP[2:]  # light to dark with depth
     fig, axes = plt.subplots(1, 2, figsize=(9, 3.6))
-    for ax, key, label in ((axes[0], "mean_delta_b", "ΔB (positive − negative words, nats)"),
+    for ax, key, label in ((axes[0], "mean_delta_b", delta_b_label(report["token_sets"])),
                            (axes[1], "mean_delta_c", "ΔC (next-token loss, nats)")):
         for (r, d), color in zip(report["depths"].items(), colors):
             y = np.array(d[key]["learned"])
