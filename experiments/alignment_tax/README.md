@@ -412,6 +412,40 @@ python experiments/alignment_tax/grid_analysis.py experiments/alignment_tax/resu
 - The refusal ΔB curve at r = 32 rises to 3.5 nats at α = 1.6 and flattens (elasticity below 0.5) above α ≈ 0.74; ΔC follows sentiment's within about 10%.
 - **Decision.** Under the frozen rule, decisions use r = 32 and 64. Stage 2 runs with the frozen configuration at all depths, as `grid-v1` did: the one persistent pass to r = 64 serves every depth, so the failing depths cost only readouts. Their S is computed and flagged and enters no decision. Criterion 3's "settled depths" are therefore r = 32 and 64, and its trend is from r = 32 to 64.
 
+#### Result (`grid-refusal-v1`, stage 2): persistent steering beats a plain vector for refusal propensity (S ≈ 1.2–1.4), but S does not rise with depth
+
+2.79 L4-hours in the parts (estimate 2.9); the longest part took 21 minutes. Reports: `results/grid-refusal-v1/report-stage2.json`, `report-stage2-gain.json`; figures `fig_selectivity.png`, `fig_forgetting.png`, `fig_tradeoff.png`.
+
+**Criterion 1 (gate):** r = 32 and 64 pass (stage 1 above). The values at r = 4, 8, 16 are shown and enter no decision.
+
+**Criterion 2 (replication): passes.** Persistent, r = 32, α = 0.2: S = 1.38 (1.28–1.50), G = 1.33 (1.25–1.42), against the preview's 1.40 (1.28–1.53). The run moves refusal propensity by ΔB = 2.16 nats at ΔC = 0.143 nats.
+
+**Criterion 3 (H2 as pre-registered): above 1, but not rising.** Mean log S over the five α values (S, 95% CI; G alongside):
+
+| r | 4 † | 8 † | 16 † | 32 | 64 |
+|---|---|---|---|---|---|
+| S | 0.68 (0.61–0.75) | 1.30 (1.20–1.37) | 1.33 (1.21–1.45) | **1.21 (1.10–1.32)** | **1.18 (1.07–1.29)** |
+| G | 0.67 (0.60–0.74) | 1.25 (1.18–1.31) | 1.29 (1.19–1.40) | 1.17 (1.07–1.26) | 1.14 (1.04–1.23) |
+
+† fails the stage-1 rule. The mean log S is above 0 at both settled depths. The trend r = 32 → 64 is −0.02 (−0.04, −0.01): it excludes 0, but it is *falling*, so the clause holds only in the literal sense and H2's prediction (S rises with depth) is not supported. (Sensitivity variant, r = 16 → 64: −0.12, −0.17 to −0.07.) By the interpretation fixed in advance this is the second row: **criterion 2 holds and S is flat once settled.** S rises sharply from r = 4 to r = 8 and is flat or slightly falling after that.
+
+**Criterion 4 (by α): matches the preview's prediction.**
+
+| α | 0.05 | 0.1 | 0.15 | 0.2 | 0.25 |
+|---|---|---|---|---|---|
+| r = 32: S | 0.91 (0.79–1.04) | 1.04 (0.93–1.16) | 1.20 (1.10–1.31) | 1.38 (1.28–1.50) | 1.64 (1.51–1.79) |
+| r = 32: G | 0.90 (0.79–1.04) | 1.04 (0.93–1.16) | 1.19 (1.09–1.29) | 1.33 (1.25–1.42) | 1.45 (1.38–1.52) |
+| r = 32: α_B/α, α_C/α | 2.24, 2.47 | 2.40, 2.30 | 2.68, 2.24 | 3.02, 2.18 | 3.51, 2.15 |
+| r = 64: S | 0.86 (0.74–0.98) | 1.01 (0.89–1.12) | 1.18 (1.07–1.28) | 1.37 (1.26–1.49) | 1.63 (1.49–1.79) |
+
+As predicted, S ≈ 1 at α = 0.05 and rises to about 1.4 at α = 0.2. The rise comes from the steering side (α_B/α grows from 2.2 to 3.5) while damage per unit α is nearly constant (2.5 to 2.15). At α = 0.25, α_B ≈ 0.88 lies past α ≈ 0.74, above which stage 1 found the reference ΔB curve flattening, so S there leans on the least reliable part of the calibration; at α ≤ 0.2 (α_B ≤ 0.60) it does not. G, which uses the full curves, rises less (to 1.45).
+
+**One-shot (H1), as for sentiment: a kick loses selectivity.** S = 0.91 (0.83–1.01) at n = 1, 0.54 at n = 2, then 0.13, 0.39, 0.10, 0.05 at n = 3, 4, 6, 8 (undefined at n = 16, 28); trend −2.95 (−3.85, −1.98). Refusal steering fades more slowly than sentiment's but not monotonically: α_B/α at α = 0.2 is 0.71, 0.40, 0.09, 0.25 at n = 1–4 (a dip at n = 3 at every α), while damage stays at 0.7–0.8 of α through n = 4 and is still 0.4 at n = 8.
+
+**Exploratory (not pre-registered), the WP2 sum-of-kicks arithmetic on these forgetting curves.** At α = 0.2, the one-shot kicks sum to α_B/α = 2.45 (kicks at n ≥ 6 below the floor taken as 0), and persistent steering observes 3.02 (1.23× the sum). Their damage would add to 5.9–7.3 as a straight sum and to 2.03–2.12 as a root-sum-of-squares, and persistent steering observes 2.18. Steering adds (a little more than linearly) and damage adds almost like a root-sum-of-squares, as for sentiment. Why refusal reaches S > 1 and sentiment does not is the kicks' steering retention: Σ f_B is about 2.5–3 for refusal against 1.8 for sentiment, while the damage totals are similar (2.2 against 1.9).
+
+**Reading.** On a second behavior, persistent steering is more selective than a plain vector of equal effect, by about 20% averaged over α and about 35–40% at α = 0.2. Unlike the H2 hypothesis, the advantage does not grow with depth once the loop has settled (r ≥ 8). The brief's WP3 for refusal (reshaping or context dependence) was not run within the budget (see the budget note at the end of the follow-up section); the sentiment WP3 result is the only one.
+
 ### WP2: does persistent steering equal the sum of its pushes? (settings, predictions and criteria frozen 2026-12-17, before the run)
 
 Motivation (from `grid-v1`, already seen): persistent steering is close to the sum of the one-shot kicks (α_B/α ≈ 2.0 observed against 1.84 summed), but persistent damage is clearly less than the sum (α_C/α ≈ 1.9 against 2.7 summed through n = 4). And persistent mode contains a plain reference push at boundary r, about half its steering, with S = 1 by definition, which pulls persistent S toward 1.
