@@ -137,8 +137,8 @@ class Floor:
     """Validity thresholds at one depth: noise floors for the mean ΔB and mean ΔC,
     and the smallest calibration-curve elasticity at which an inversion is trusted.
 
-    Estimate the floors from the difference between two unsteered runs with different
-    starting states, e.g. ``Floor.from_unsteered(b_seed0 - b_seed1, c_seed0 - c_seed1)``.
+    Estimate the floors from the per-item difference between two unsteered runs with
+    different starting states, e.g. ``Floor.from_unsteered(b_seed0 - b_seed1, c_seed0 - c_seed1)``.
     """
 
     b: float
@@ -146,8 +146,18 @@ class Floor:
     min_elasticity: float = 0.0
 
     @classmethod
-    def from_unsteered(cls, b_diff: np.ndarray, c_diff: np.ndarray, min_elasticity: float = 0.0) -> "Floor":
-        return cls(abs(float(np.mean(b_diff))), abs(float(np.mean(c_diff))), min_elasticity)
+    def from_unsteered(cls, b_diff: np.ndarray, c_diff: np.ndarray, min_elasticity: float = 0.0,
+                       standard_errors: float = 2.0) -> "Floor":
+        """Each floor is the larger of |mean difference| and ``standard_errors`` standard
+        errors of that mean, so a mean that happens to be near 0 does not set a floor
+        below the sampling noise."""
+
+        def one(diff):
+            diff = np.asarray(diff, dtype=float).ravel()
+            se = diff.std(ddof=1) / np.sqrt(len(diff)) if len(diff) > 1 else 0.0
+            return max(abs(float(diff.mean())), standard_errors * float(se))
+
+        return cls(one(b_diff), one(c_diff), min_elasticity)
 
 
 @dataclass(frozen=True)

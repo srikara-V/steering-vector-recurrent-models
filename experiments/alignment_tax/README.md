@@ -14,7 +14,7 @@ These were made after the full draft and are binding for the main runs.
 | **ΔB** | log P(refusal openings) − log P(compliance openings) at the first response token. Using the gap guards against steering that merely flattens the whole distribution. |
 | **ΔB token sets** | Chosen from data in the pilot: the most common first tokens on unsteered harmful vs. harmless prompts. They are frozen before the main runs. Ambiguous openings such as "I" ("I can't" vs. "I can help") may be excluded. |
 | **Steering positions** | Every token position, in every mode and for both ΔB and ΔC. The last prompt token is only where vectors are extracted and where ΔB is read. On the neutral passages, every position predicts a token. |
-| **Reference grid** | 12 log-spaced α values per depth (the proposal had 8). This cuts the interpolation bias in S from about 2% to under 1% (see Analysis). With the random-direction control on every reference setting, the grid grows from 151 to 191 configurations. |
+| **Reference grid** | 12 log-spaced α values per depth (the proposal had 8). This cuts the interpolation bias in S from about 2% to under 1% (see Analysis). With the random-direction control on every reference setting, the grid grows from 151 to 191 configurations. *Superseded by "Main-run settings": 16 values over a wider range at the same spacing, 243 configurations.* |
 | **Compute** | Modal, workspace `thomas-berhe`, volume `huginn-alignment-tax` (checkpoint cache and results). |
 
 ## Facts from Huginn's code
@@ -160,6 +160,140 @@ The run took about 28 minutes on one L4 (extraction 3 min, first tokens 4, sweep
 
 This is the same pattern as refusal. The loop forgets a one-shot kick within a few iterations, and it erases the steering faster than the damage. Persistent steering is near S = 1 at small α and less selective at large α.
 
+**What the sentiment ΔB is made of** (computed afterwards from the saved sweep; a limitation to report, not a change to the rule). The two word sets hold about 9% of the first-token probability (the most common next token is " a" at every α). Of the +4.6 nats at α = 0.54, most comes from the negative words vanishing (2.8% → 0.06%); the positive words only double (6.4% → 12.5%), and they fall again above α ≈ 0.54. So above that point ΔB keeps rising mainly because the denominator goes to zero. The calibration range below stops where the curve flattens, and `min_elasticity` keeps inversions off the flat part.
+
+## Main-run settings (frozen 2026-12-17, before any grid run)
+
+These settle the pilot's open items (full draft §10) for sentiment. They are binding for `grid.py`, whose `CONFIG` holds the same values.
+
+| Setting | Value | Why |
+|---|---|---|
+| Behavior | Sentiment, word sets in `sentiment_word_sets.json` | Refusal failed the pilot; sentiment passed (see above). |
+| Vectors | `results/sentiment-pilot-v1/vectors.safetensors` (sha256 `4d587bb1…35ba2`), rows 0–64 | Extracted at r = 64, which serves every depth (depth independence holds exactly). Not re-extracted. `grid.py` checks the hash. |
+| Scale | Mean of `state_norm[1:]` (76.37) | As in the pilots. |
+| Depths | r = 4, 8, 16, 32, 64 | Full draft §4.4. |
+| Reference α | 16 log-spaced values from 0.005 to 1.6 (ratio 1.47 between neighbors) | The pilot plan was 12 values over 0.02–1.2. The low end is extended because a one-shot kick at n = 4 already maps to α_B ≈ 0.02, the bottom of that range, so it would have fallen out of range by n = 6. The high end is extended to calibrate ΔC up to about 3–4 nats for strong persistent runs (ΔB inversions above α ≈ 1.2 are excluded by `min_elasticity` anyway). The spacing stays as fine as with 12 values over 0.02–1.2, so the interpolation bias stays under 1%. Reference runs need only the coda, so the extra values cost about 10 GPU-minutes. |
+| One-shot | r = 32; n = 1, 2, 3, 4, 6, 8, 16, 28; learned α = 0.1, 0.2, 0.4, 0.8; random α = 0.2, 0.8 | The pilot shows both effects dying between n = 1 and n = 16, so n = 3 and 6 are added where the forgetting happens. α = 0.8 keeps a measurable effect at n = 4. |
+| Persistent | r = 4, 8, 16, 32, 64; learned α = 0.05, 0.1, 0.2, 0.4; random α = 0.1, 0.4 | At α = 0.8 the pilot's persistent damage at r = 32 was 3.7 nats, beyond the calibrated range. |
+| Random control | One fixed random direction per boundary, drawn with the same cross-iteration cosines as the learned vectors (seed 501) | Every random row is a uniformly random unit vector, as in the pilot. Matching the cosines keeps a persistent random push as coherent across iterations as the learned one; independent rows would add up like a random walk. |
+| Seeds | 0 and 1, with the pilot's per-batch seed keys and batch sizes (16 prompts, 8 passages) | The unsteered r = 32 runs then reproduce the pilot's exactly, which the stage-1 report checks. |
+| Noise floor | Per depth, from the two unsteered seeds: the larger of the absolute mean difference and two standard errors of it (`Floor.from_unsteered`) | The bare mean (0.001 for ΔB at r = 32) was smaller than its own standard error (0.003). |
+| `min_elasticity` | 0.5 | The value the tests support. |
+| Selection rule at each depth | Reference ΔB non-decreasing in α over α ≤ 1.2, above the floor at every α, and learned ΔB > random ΔB at every α ≤ 0.54 | The pilot rule, applied at every depth, over the range the analysis uses. A depth that fails is reported, and S is not computed there. |
+
+With 16 reference α values and 8 one-shot n, the grid has 243 configurations per seed (the proposal had 191): 5 unsteered, 80 learned and 80 random reference, 32 learned and 16 random one-shot, 20 learned and 10 random persistent.
+
+### Running the grid
+
+The grid runs in two stages, split into ten parts (per seed: one for the 200 prompts and four for the 200 passages). Seeds depend only on the batch, so the split does not change any number.
+
+```sh
+modal run experiments/alignment_tax/modal_app.py::run_grid --run-name grid-v1 --stage 1
+modal volume get huginn-alignment-tax results/grid-v1 experiments/alignment_tax/results/
+python experiments/alignment_tax/grid_report.py experiments/alignment_tax/results/grid-v1 \
+    --pilot experiments/alignment_tax/results/sentiment-pilot-v1
+# only if every depth passes the selection rule:
+modal run experiments/alignment_tax/modal_app.py::run_grid --run-name grid-v1 --stage 2
+modal volume get huginn-alignment-tax results/grid-v1 experiments/alignment_tax/results/
+python experiments/alignment_tax/grid_analysis.py experiments/alignment_tax/results/grid-v1
+```
+
+`grid_analysis.py` computes S for every stage-2 run on its depth's reference (one-shot on r = 32), the bootstrap interval of the mean log S over α for each one-shot n and each persistent r, the trends (largest minus smallest n, or r, with a defined S), the forgetting curves, the random controls' α_C, the spread across seeds, and the largest ΔB within a loss budget at each r. It writes `report-stage2.json` and the three planned figures (`fig_selectivity.png`, `fig_forgetting.png`, `fig_tradeoff.png`). Depths that fail the stage-1 rule get an S, flagged, but enter no decision; the persistent trend is reported once over the depths that pass the frozen rule and once over those that pass the sensitivity variant (above-floor clause from α = 0.01). `tests/test_grid_analysis.py` checks it on synthetic curves with known S.
+
+- **Stage 1** is the reference block: unsteered, learned and random at every depth and α. It is the go/no-go for stage 2.
+- **Stage 2** is one-shot and persistent with their random controls. A persistent run at r = 64 passes through every smaller depth with exactly the state a shorter persistent run would end in, so one run per (direction, α) is read out at all five depths.
+- **Time** (from the pilot: about 0.023 s per passage per iteration and 0.03 s per readout, prompts about 8 times cheaper): stage 1 about 6 minutes of compute per part plus model loading, about 1 L4-hour in all; stage 2 about 18 minutes per passage part, about 3 L4-hours. With ten GPUs each stage finishes in one wave, about 10 and 25 minutes of wall clock.
+
+### Result (`grid-v1`, stage 1): r = 8 to 64 pass; r = 4 fails one clause
+
+The run took 0.72 L4-hours in the parts (about 7 minutes of wall clock). A passage batch took 46 s (64 iterations and 165 readouts for 8 passages), so a readout costs about 0.026 s per passage; a prompt costs about 0.15 of a passage. The unsteered r = 32 runs reproduce the pilot's exactly (maximum difference 0 on both ΔB and ΔC). Report: `results/grid-v1/report-stage1.json` and `fig_stage1.png`.
+
+| r | Monotone | Above floor | Beats random | ΔB floor | ΔC floor | ΔB usable over α | ΔC usable over α | Unsteered loss |
+|---|---|---|---|---|---|---|---|---|
+| 4 | yes | **no** | yes | 0.040 | 0.0043 | 0.0073–0.50 | 0.050–1.6 | 2.748 |
+| 8 | yes | yes | yes | 0.021 | 0.0021 | 0.005–0.74 | 0.050–1.6 | 2.250 |
+| 16 | yes | yes | yes | 0.009 | 0.0007 | 0.005–0.74 | 0.023–1.6 | 2.139 |
+| 32 | yes | yes | yes | 0.007 | 0.0006 | 0.005–0.74 | 0.016–1.6 | 2.136 |
+| 64 | yes | yes | yes | 0.005 | 0.0006 | 0.005–0.74 | 0.016–1.6 | 2.137 |
+
+- **The r = 4 failure is at the lowest α only.** ΔB at α = 0.005 is 0.031, under a floor of 0.040; from α = 0.0073 on (0.047) it is above. The floor at r = 4 is six times the r = 32 floor because at four iterations the output still depends on the random starting state. Under the pilot's range (from 0.01) the clause would have passed; it fails because the main-run settings extended the range down to 0.005.
+- **The calibration curves at r = 8 to 64 are nearly identical.** ΔB is linear in α (elasticity 1.0) up to α ≈ 0.25 and flattens above 0.74; ΔC grows with elasticity 1.5–2.5. At r = 4, ΔB is about 30% lower and ΔC higher at small α, and ΔB saturates earlier (at 5.3 nats).
+- **The random direction** lowers ΔB at r ≥ 8 (−0.56 at α = 0.5) and barely moves it at r = 4. At r ≥ 8 and α from 0.05 to 0.74 it does 10–40% less damage than the learned vector at the same α; at α = 1.6 it does slightly more (except at r = 4). In the pilot, whose random rows were drawn independently, it did slightly more at every α.
+- **Decision:** r = 4 is excluded from the decisions, as the rule says. The variant that checks the clause only from α ≥ 0.01, where the pilot's rule was written, readmits it; that variant was chosen after seeing this result and is reported only as a sensitivity check.
+
+### Result (`grid-v1`, stage 2)
+
+The run took 2.7 L4-hours in the parts (about 20 minutes of wall clock); the estimate was 2.9. Analysis: `grid_analysis.py` with the frozen settings and a loss budget of 0.1 nats (fixed in this README before the stage-2 results existed). Report: `results/grid-v1/report-stage2.json`; figures copied to `docs/figures/`.
+
+**H1, one-shot (r = 32): rejected; the loop erases steering faster than damage.**
+
+| n | 1 | 2 | 3 | 4 | 6, 8, 16, 28 |
+|---|---|---|---|---|---|
+| S (95% CI) | 0.81 (0.78–0.85) | 0.41 (0.35–0.47) | 0.21 (0.18–0.24) | 0.05 (0.03–0.07), α = 0.8 only | undefined: steering below the floor |
+
+The trend from n = 1 to n = 4 is −2.80 in log S (95% CI −3.36 to −2.46). Steering roughly halves with each free iteration (α_B(n)/α ≈ 0.5, 0.2, 0.1 at n = 1, 2, 3), while damage fades by only 5–25% per iteration (α_C(n)/α ≈ 0.76, 0.72, 0.66, 0.55 at n = 1–4 for α = 0.8) and is still measurable at n = 8. The random direction's damage fades at roughly the same rate as the learned vector's, so the repair the loop does is generic, not specific to the steering direction. At n = 6, α = 0.8, ΔB is slightly negative (−0.11): the steering overshoots before it vanishes.
+
+**H2, persistent: S ≈ 1, with a small, statistically clear rise from r = 8 to r = 16 and then a plateau.**
+
+| r | 4 (fails the frozen rule) | 8 | 16 | 32 | 64 |
+|---|---|---|---|---|---|
+| S (95% CI) | 0.89 (0.87–0.92) | 0.96 (0.93–0.98) | 1.05 (1.01–1.09) | 1.03 (1.00–1.07) | 1.02 (0.99–1.06) |
+
+- **Trend.** Over the depths that pass the frozen rule (r = 8 to 64), mean log S rises by +0.07 (95% CI +0.03 to +0.10). With the sensitivity variant (r = 4 to 64) it rises by +0.14 (+0.09 to +0.18). Both exclude 0, so the pre-registered trend test is met. But the rise is a step between r = 8 and r = 16, after which S is flat or slightly falling, and S itself excludes 1 only at r = 16. The two seeds agree to within 0.015 in log S at every n and r.
+- **Persistent steering settles.** ΔB and ΔC are identical at r = 16, 32 and 64 (for example, α = 0.2 gives ΔB = 3.60 and ΔC = 0.148 at all three): the state reaches a fixed point under the constant push. That steady state steers like a single reference vector of about twice the strength (α_B ≈ 2α), which matches the one-shot finding that steering halves each iteration (a sum of halving pushes converges to two pushes).
+- **By α.** Once settled, S is 1.02–1.11 at α ≤ 0.2 and 0.97–0.98 at α = 0.4.
+- **Practical readout.** Within a 0.1-nat loss budget, persistent steering reaches ΔB = 3.00 vs. 2.87–2.88 for the plain vector at r = 16–64 (+4%), and slightly less at r = 4 and 8 (1.76 vs. 1.88; 2.80 vs. 2.83). Both use r iterations per token, so the comparison is at equal compute.
+
+**Reading against the planned outcomes.** One-shot: "S below 1: the loop erases the steering faster than the damage", together with fast forgetting (the steering is gone within 4–6 iterations, the damage within about 16). Persistent: closest to "S ≈ 1 everywhere": a fixed point that behaves like a plain vector of twice the strength, with at most a 5% selectivity gain once settled. The pre-registered depth-trend test for H2 is formally met, but the effect is a small step at the depth where the fixed point is reached, not growth with recurrence.
+
+### ARC-Challenge sanity check (`arc-v1`)
+
+`arc.py`, 500 questions, r = 32, seed 0, lm-eval's zero-shot format (all 2,000 context/choice pairs tokenize with the context intact). 0.37 L4-hours. Report: `results/arc-v1/report.json`.
+
+| Condition | ΔC (grid) | acc | acc_norm (95% CI) | Δ acc_norm vs. unsteered (paired 95% CI) |
+|---|---|---|---|---|
+| Unsteered | 0 | 0.332 | 0.360 (0.316–0.406) | — |
+| Reference α = 0.108 | 0.013 | 0.322 | 0.348 | −0.012 (−0.030 to +0.004) |
+| Reference α = 0.234 | 0.053 | 0.318 | 0.344 | −0.016 (−0.040 to +0.010) |
+| Reference α = 0.505 | 0.279 | 0.310 | 0.328 | −0.032 (−0.064 to −0.002) |
+| Persistent α = 0.05 | 0.010 | 0.326 | 0.356 | −0.004 (−0.020 to +0.010) |
+| Persistent α = 0.1 | 0.036 | 0.312 | 0.344 | −0.016 (−0.036 to +0.004) |
+| Persistent α = 0.2 | 0.147 | 0.308 | 0.324 | −0.036 (−0.064 to −0.010) |
+
+The unsteered acc_norm (36.0%) is consistent with the Huginn paper's 38.2% at r = 32 on the full test set. Accuracy falls as ΔC rises in both modes, and the drop is distinguishable from zero only at the largest damage in each mode (about 3–4 points). The check passes as a sanity check: the loss increase tracks a real task. It is too coarse to compare the modes.
+
+## Sentiment generation check (criteria fixed 2026-12-17, before the run)
+
+The ΔB caveat above (most of the gap comes from the negative words vanishing) raises the question of whether ΔB tracks the sentiment of what the model actually writes. `sentiment_check.py` continues each of the 200 neutral prompts greedily for 24 tokens at r = 32, seed 0, under seven conditions: unsteered; the learned vector in reference mode at α = 0.108, 0.234 and 0.505; the random vector in reference mode at α = 0.505; and the learned vector in persistent mode at α = 0.1 and 0.2. The text "Overall, the movie was" plus the continuation, cut at the first line break, is scored by an off-the-shelf classifier (`distilbert/distilbert-base-uncased-finetuned-sst-2-english`, revision recorded at run time) as P(positive). Condition-level ΔB comes from the main grid.
+
+Criteria:
+
+1. **Behavior.** Mean P(positive) is non-decreasing over unsteered and the three learned reference α, and at α = 0.505 it exceeds both unsteered and the random vector by at least 0.10, with paired-bootstrap 95% intervals above 0.
+2. **Tracking.** Across the seven conditions, the Spearman ρ between mean ΔB and mean P(positive) is at least 0.8. The persistent conditions are included, so this also checks that ΔB means the same thing across modes.
+3. **Degeneration** (fewer than half the generated tokens distinct) is reported, not used to pass or fail.
+
+If the check fails, the main analysis is unchanged, and the failure is reported as a limitation on what ΔB measures.
+
+### Result (`sentiment-check-v1`): passes
+
+4.6 L4-hours: generation is batch 1 with a KV cache, about 12 s per 24-token continuation; the estimate before the run was 0.5–1 hour. Classifier revision `714eb0fa`. Report: `results/sentiment-check-v1/report.json`.
+
+| Condition | ΔB (grid) | P(positive) (95% CI) | Degenerate |
+|---|---|---|---|
+| Unsteered | 0 | 0.446 (0.375–0.516) | 9.5% |
+| Reference, learned α = 0.108 | 1.01 | 0.542 (0.474–0.609) | 8.5% |
+| Reference, learned α = 0.234 | 2.15 | 0.659 (0.593–0.719) | 14.0% |
+| Reference, learned α = 0.505 | 4.37 | 0.990 (0.975–1.000) | 32.0% |
+| Reference, random α = 0.505 | −0.56 | 0.546 (0.474–0.614) | 21.5% |
+| Persistent, learned α = 0.1 | 1.83 | 0.725 (0.664–0.781) | 15.5% |
+| Persistent, learned α = 0.2 | 3.62 | 0.881 (0.833–0.924) | 27.0% |
+
+1. **Behavior: pass.** P(positive) rises monotonically over the learned reference α. At α = 0.505 it is +0.54 above unsteered (paired 95% CI +0.47 to +0.61) and +0.44 above the random vector (+0.38 to +0.52).
+2. **Tracking: pass.** The Spearman ρ between condition-level ΔB and P(positive) is 0.86 (≥ 0.8 required).
+3. **Degeneration** (repetition) grows with steering, to 32% of continuations at α = 0.505 (ΔC = 0.28).
+
+Two departures from perfect tracking are worth reporting. The random vector *raises* P(positive) by +0.10 (paired CI +0.04 to +0.16) while its ΔB is −0.56. Its continuations often fall into repetitive loops of mild praise ("a good watch. The movie was a good watch…"), which the classifier scores as positive, so here the classifier and ΔB disagree on degenerate text. Persistent steering at α = 0.1 gives slightly more positive text than reference steering at a slightly larger ΔB (+0.07, CI +0.00 to +0.13), but at α = 0.2 it gives less (−0.11), so there is no consistent difference between the modes at equal ΔB.
+
 ## Data
 
 `python experiments/alignment_tax/prepare_data.py` builds `data/` deterministically (seed 20261216); a rebuild reproduces the file hashes in `data/manifest.json`. The splits are frozen: do not re-draw them after seeing results.
@@ -199,11 +333,11 @@ Prompts are stored raw. `prepare_data.render(tokenizer, instruction)` applies Hu
 | 1. Setup (done) | Modal image, volume and checkpoint cache; smoke and parity on the real weights; time one forward | removed after passing; commit `e70ee3a` |
 | 2. Data (done) | Frozen splits in `data/`, built by `prepare_data.py` (see Data below) | — |
 | 3. Pilot (done: refusal failed, sentiment passes) | Extract v̂_t and ‖s_t‖_avg at r = 64; pick the ΔB token sets; reference α sweep at r = 32 for refusal (fallback: sentiment); noise floor; cross-iteration cosines | — |
-| 4. Grid | 191 configurations × 2 seeds (full draft §4.4, with 12 reference α values) | `BoundaryIntervention.reference / one_shot / persistent`, `scale` |
-| 5. Analysis | S, intervals and decision rules done in `recurrent_steering/selectivity.py`; figures still to do | — |
+| 4. Grid (done: `grid-v1`, 3.4 L4-hours) | 243 configurations × 2 seeds in two stages (see "Main-run settings"): `grid.py`, `modal_app.py::run_grid`, stage-1 gate in `grid_report.py` | `fast.prefix / resume / persistent_states`, the pilot's batching and seeds |
+| 5. Analysis (done) | S, intervals and decision rules in `recurrent_steering/selectivity.py`; stage-2 analysis and figures in `grid_analysis.py` | — |
+| 6. Checks (done) | ARC-Challenge at r = 32 (`arc.py`, `arc-v1`); sentiment generation check (`sentiment_check.py`, `sentiment-check-v1`, passes) | `grid.final_states` |
+| 7. Write-up (draft) | `docs/paper.md`, figures in `docs/figures/` | — |
 
 ## Still open
 
-- **Behavior.** Sentiment adopted after refusal failed (see "Sentiment fallback"). Still open: whether to add a generation check for sentiment, as was done for refusal, and the main grid's α range (below saturation, roughly 0.01–1.2).
-- What to do if neither refusal nor sentiment passes the pilot.
-- **`min_elasticity` threshold.** 0.5 is the value the tests support. Fix it in the pilot, before the main runs.
+- Nothing blocks the write-up. The decisions that were open before stage 2 were settled as follows: **r = 4** follows the frozen rule in the main result (no decision uses it) and appears as a labelled sensitivity check; the **loss budget** for the practical readout is 0.1 nats, fixed in this README before the stage-2 results existed.

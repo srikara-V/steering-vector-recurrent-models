@@ -71,9 +71,9 @@ No training or fine-tuning, no other models, no second behavior, no generation-b
 
 ## Still to settle
 
-- [ ] How the released Huginn code exposes the state at each iteration
-- [ ] Whether refusal is strong enough to steer in this model, or we fall back to sentiment
-- [ ] The exact range of α
-- [ ] Checking the citations: apart from the Huginn paper ([arXiv:2502.05171](https://arxiv.org/abs/2502.05171)), they are from memory
+- [x] How the released Huginn code exposes the state at each iteration (settled in week 1; see the study README)
+- [x] Whether refusal is strong enough to steer in this model: it is not, so the study uses sentiment
+- [x] The exact range of α (frozen before the main grid; see the study README, "Main-run settings")
+- [x] Checking the citations against their sources
 
 The full method, run grid, analysis rules, risks and design decisions are in Full draft.

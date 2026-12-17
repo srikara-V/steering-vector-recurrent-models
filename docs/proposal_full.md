@@ -292,18 +292,18 @@ These are not yet settled. All but the last two are answered by the week-1 setup
 - [ ] Measure the noise floor and the unsteered loss at each depth.
 - [ ] Time one run and confirm the one GPU-day estimate.
 - [ ] Decide what happens if neither behavior passes the pilot. No fallback is defined yet.
-- [ ] Verify the references marked unverified below before citing them.
+- [x] Verify the references marked unverified below before citing them.
 
 ## 11. References
 
-Only the Huginn paper has been checked against its source. The other entries were written from memory and must be verified before citing.
+All entries were checked against arXiv and the publishers' records on Dec 17, 2026; `docs/references.bib` holds the corrected entries.
 
 | Reference | Used for | Status |
 | --- | --- | --- |
 | Geiping et al. (2025). *Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach.* [arXiv:2502.05171](https://arxiv.org/abs/2502.05171) | The Huginn model and every fact about it in section 2 | Checked against the paper |
-| Rimsky / Panickssery et al. (2024). *Steering Llama 2 via Contrastive Activation Addition.* | How the steering vectors are built (CAA) | Unverified |
-| Turner et al. (2023). *Activation Addition: Steering Language Models Without Optimization.* | The sentiment fallback (ActAdd-style) | Unverified |
-| Arditi et al. (2024). *Refusal in Language Models Is Mediated by a Single Direction.* | Background on refusal as a steerable direction | Unverified |
-| Zou et al. (2023). *Representation Engineering.* | Background on steering | Unverified |
-| Stickland et al. (2024). *Steering Without Side Effects.* | The capability cost of steering | Unverified |
-| Tan et al. (2024). *Analyzing the Generalization and Reliability of Steering Vectors.* | Background on steering-vector reliability | Unverified |
+| Rimsky / Panickssery et al. (2024). *Steering Llama 2 via Contrastive Activation Addition.* | How the steering vectors are built (CAA) | Checked |
+| Turner et al. (2023). *Activation Addition: Steering Language Models Without Optimization.* | The sentiment fallback (ActAdd-style) | Checked |
+| Arditi et al. (2024). *Refusal in Language Models Is Mediated by a Single Direction.* | Background on refusal as a steerable direction | Checked |
+| Zou et al. (2023). *Representation Engineering.* | Background on steering | Checked |
+| Stickland et al. (2024). *Steering Without Side Effects.* | The capability cost of steering | Checked |
+| Tan et al. (2024). *Analyzing the Generalization and Reliability of Steering Vectors.* | Background on steering-vector reliability | Checked |

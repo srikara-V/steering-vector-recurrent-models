@@ -4,7 +4,9 @@ Steered and unsteered runs are identical up to the first injected boundary, so
 an α sweep only needs to recompute what follows it:
 
 * reference mode (inject at boundary r): only ``ln_f``, the coda and the head;
-* one-shot mode (inject at r - n): the last n iterations, then the coda.
+* one-shot mode (inject at r - n): the last n iterations, then the coda;
+* persistent mode: one pass to the deepest r serves every shallower r
+  (``persistent_states``).
 
 Usage::
 
@@ -93,6 +95,30 @@ def resume(model, p: Prefix, start: int, steps: int, intervention: BoundaryInter
         if step < steps:
             x = _core(model, x, p.embeds, p.freqs, step)
     return x
+
+
+@torch.inference_mode()
+def persistent_states(model, p: Prefix, depths: Iterable[int], direction: Tensor, magnitude: float,
+                      scale: float = 1.0) -> dict[int, Tensor]:
+    """Final states of persistent runs at several depths, from one pass.
+
+    A persistent run at depth r adds the vector at boundaries 1 … r. Up to and
+    including the addition at boundary r, a deeper persistent run does exactly the
+    same, so its state just after that addition is the depth-r run's final state.
+    Needs boundary 1 in the cache.
+    """
+    depths = sorted(set(depths))
+    if not depths or depths[0] < 1:
+        raise ValueError("Persistent depths must be positive")
+    seen: dict[int, Tensor] = {}
+
+    def keep(k, before, after):
+        if k in depths:
+            seen[k] = after
+
+    control = BoundaryIntervention.persistent(depths[-1], direction, magnitude, scale=scale, observe=keep)
+    resume(model, p, 1, depths[-1], control)
+    return seen
 
 
 @torch.inference_mode()

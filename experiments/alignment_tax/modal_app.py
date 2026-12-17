@@ -9,6 +9,11 @@ Run from the repository root. The week-1 pilot:
 
     modal run experiments/alignment_tax/modal_app.py::run_validate --run-name validate-v1
 
+The main grid (grid.py), stage 1 first; stage 2 only after the stage-1 report passes:
+
+    modal run experiments/alignment_tax/modal_app.py::run_grid --run-name grid-v1 --stage 1
+    modal run experiments/alignment_tax/modal_app.py::run_grid --run-name grid-v1 --stage 2
+
 The week-1 setup checks (smoke test, exact parity with the upstream checkpoint
 code, depth independence, timing) ran from this file's `setup` function. They
 were removed after passing; see commit e70ee3a and the study README.
@@ -37,6 +42,9 @@ image = (
                    ignore=["**/__pycache__/**"])
     .add_local_file(HERE / "pilot.py", "/root/project/pilot.py")
     .add_local_file(HERE / "validate.py", "/root/project/validate.py")
+    .add_local_file(HERE / "grid.py", "/root/project/grid.py")
+    .add_local_file(HERE / "arc.py", "/root/project/arc.py")
+    .add_local_file(HERE / "sentiment_check.py", "/root/project/sentiment_check.py")
     .add_local_dir(HERE / "data", "/root/project/data")
 )
 app = modal.App("huginn-alignment-tax", image=image)
@@ -71,6 +79,87 @@ def validate_part(run_name: str, vectors_run: str, part: int) -> dict:
                       VOL / "results" / vectors_run / "vectors.safetensors", out, part, on_progress=volume.commit)
     volume.commit()
     return summary
+
+
+@app.function(gpu="L4", timeout=2 * 3600, volumes={str(VOL): volume})
+def grid_part(run_name: str, stage: int, part: int) -> dict:
+    """One part of the main grid (see grid.py). Writes to results/<run_name>/."""
+    from recurrent_steering.model import load_model
+    import grid as job
+
+    data = Path("/root/project/data")
+    spec = job.parts(stage, job.item_counts(data))[part]
+    if (VOL / "results" / run_name / f"{spec['name']}.npz").exists():
+        return {"part": part, "name": spec["name"], "skipped": "already complete"}
+    model, tokenizer = load_model("cuda:0", "bfloat16")
+    summary = job.run(model, tokenizer, data, VOL / "results", run_name, stage, part)
+    volume.commit()
+    return summary
+
+
+@app.local_entrypoint()
+def run_grid(run_name: str = "grid-v1", stage: int = 1):
+    import sys
+
+    sys.path[:0] = [str(HERE), str(ROOT)]
+    from grid import item_counts, parts  # local import: only needs the part list
+
+    n = len(parts(stage, item_counts(HERE / "data")))
+    print(f"{run_name}, stage {stage}: {n} parts", flush=True)
+    for summary in grid_part.map([run_name] * n, [stage] * n, range(n), return_exceptions=True):
+        print(summary, flush=True)
+
+
+@app.function(gpu="L4", timeout=2 * 3600, volumes={str(VOL): volume})
+def arc_part(run_name: str, part: int) -> dict:
+    """One part of the ARC sanity check (see arc.py). Writes to results/<run_name>/."""
+    from recurrent_steering.model import load_model
+    import arc as job
+
+    if (VOL / "results" / run_name / f"part-{part}.npz").exists():
+        return {"part": part, "skipped": "already complete"}
+    model, tokenizer = load_model("cuda:0", "bfloat16")
+    summary = job.run(model, tokenizer, Path("/root/project/data"), VOL / "results", run_name, part)
+    volume.commit()
+    return summary
+
+
+@app.local_entrypoint()
+def run_arc(run_name: str = "arc-v1"):
+    import sys
+
+    sys.path[:0] = [str(HERE), str(ROOT)]
+    from arc import CONFIG
+
+    n = CONFIG["parts"]
+    for summary in arc_part.map([run_name] * n, range(n), return_exceptions=True):
+        print(summary, flush=True)
+
+
+@app.function(gpu="L4", timeout=2 * 3600, volumes={str(VOL): volume})
+def sentiment_check_part(run_name: str, part: int) -> dict:
+    """One condition of the sentiment generation check (see sentiment_check.py)."""
+    from recurrent_steering.model import load_model
+    import sentiment_check as job
+
+    if (VOL / "results" / run_name / f"part-{part}.jsonl").exists():
+        return {"part": part, "skipped": "already complete"}
+    model, tokenizer = load_model("cuda:0", "bfloat16")
+    summary = job.run(model, tokenizer, Path("/root/project/data"), VOL / "results", run_name, part)
+    volume.commit()
+    return summary
+
+
+@app.local_entrypoint()
+def run_sentiment_check(run_name: str = "sentiment-check-v1"):
+    import sys
+
+    sys.path[:0] = [str(HERE), str(ROOT)]
+    from sentiment_check import conditions
+
+    n = len(conditions())
+    for summary in sentiment_check_part.map([run_name] * n, range(n), return_exceptions=True):
+        print(summary, flush=True)
 
 
 @app.local_entrypoint()

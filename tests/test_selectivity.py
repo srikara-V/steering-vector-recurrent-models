@@ -143,6 +143,14 @@ class BootstrapTests(unittest.TestCase):
         self.assertTrue(rising.excludes_zero, rising)
         self.assertGreater(rising.estimate, 0)
 
+    def test_floor_is_at_least_two_standard_errors(self):
+        rng = np.random.default_rng(6)
+        noise = rng.standard_normal(400)
+        centred = noise - noise.mean()                     # mean exactly 0
+        floor = Floor.from_unsteered(centred, centred + 5)
+        self.assertAlmostEqual(floor.b, 2 * centred.std(ddof=1) / 20, places=12)
+        self.assertAlmostEqual(floor.c, 5.0, places=12)    # a large mean wins
+
     def test_forgetting_curve_with_random_direction(self):
         reference, run = make()
         rng = np.random.default_rng(5)

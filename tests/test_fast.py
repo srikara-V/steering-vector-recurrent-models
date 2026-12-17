@@ -4,7 +4,7 @@ import torch
 
 from recurrent_steering._huginn.raven_config_minimal import RavenConfig
 from recurrent_steering._huginn.raven_modeling_minimal import RavenForCausalLM
-from recurrent_steering.fast import decode, prefix, resume
+from recurrent_steering.fast import decode, persistent_states, prefix, resume
 from recurrent_steering.intervention import BoundaryIntervention as BI
 
 
@@ -38,6 +38,15 @@ class SplitForwardTests(unittest.TestCase):
                 expected = self.full(6, control)
                 got = decode(self.model, resume(self.model, p, start, 6, control), p.freqs)
                 torch.testing.assert_close(got, expected, atol=0, rtol=0)
+
+    def test_one_persistent_pass_serves_every_depth(self):
+        p = prefix(self.model, self.ids, 11, keep=(1,))
+        states = persistent_states(self.model, p, (2, 4, 6), self.v, 0.3, scale=1.7)
+        self.assertEqual(sorted(states), [2, 4, 6])
+        for r, state in states.items():
+            with self.subTest(depth=r):
+                expected = self.full(r, BI.persistent(r, self.v, 0.3, scale=1.7))
+                torch.testing.assert_close(decode(self.model, state, p.freqs), expected, atol=0, rtol=0)
 
     def test_rejects_interventions_before_the_cache(self):
         p = prefix(self.model, self.ids, 11, keep=(4,))
