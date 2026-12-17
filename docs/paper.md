@@ -129,7 +129,61 @@ Because ΔB is a narrow first-token measure, we checked it against generated tex
 
 **Limitations.** One model and one behavior. Huginn is not RLHF-tuned and does not refuse reliably, so the study uses sentiment, and the link to alignment is by analogy. ΔB is a first-token measure over word sets that hold about 9% of the probability, and much of its range comes from the negative words vanishing; it does track the sentiment of generated text (Section 4.5), except on degenerate text from the random direction. ΔC is the loss on one text domain, and the ARC-Challenge check covers only r = 32. S converts everything into units of the final-state reference vector; a better reference direction could change S at every depth, although not the one-shot forgetting rates. Finally, the reference curves at r ≥ 8 are nearly identical, so the persistent comparison across depths is clean, but r = 4 failed the calibration rule on its smallest α and is reported only as a sensitivity check.
 
-## 6 Conclusion
+## 6 Follow-up experiments
+
+The results above are the pre-registered study. After seeing them we ran four follow-up work packages (`docs/followup_experiments.md`), on a budget of 10 L4-hours. They are follow-ups, not pre-registered results: each was motivated by results already seen, which we name. For each GPU run, settings and pass criteria were fixed and committed in the study README before it was launched. Analyses added after seeing a run's results are labelled exploratory.
+
+### 6.1 Re-analyses of saved data
+
+*Motivation: the main result rests on one word set and on inverting a ΔB curve that flattens.* We added a second statistic, the **gain at matched damage** G = (run's mean ΔB) ÷ (reference ΔB at the run's α_C), which needs only α_C. On the main grid G agrees with S to within 0.02 wherever both are defined. Recomputing ΔB under three alternative word sets fixed in advance (the first three words of each set; a wider ten-word set chosen by the pilot's rule; the negative words only) leaves the conclusions unchanged: one-shot S at n = 2 is 0.38–0.41 and persistent S at r = 32 is 0.99–1.05. A fourth score, the positive words alone, fails the selection rule (a plain vector raises them by at most 0.71 nats, at α ≈ 0.5). Persistent steering raises them by 0.86 nats (G = 1.17–1.63), a first hint that persistent steering does something a plain vector cannot. The hint is exploratory.
+
+### 6.2 A second behavior: refusal propensity
+
+*Motivation: the refusal pilot's preview gave persistent S = 1.40 (1.28–1.53) at α = 0.2 (one seed, 64 passages).* Refusal failed as a behavior to elicit (Section 3), but its first-token log-odds move steadily. We therefore reran the full grid on **refusal propensity**: ΔB = Δ[log P(R) − log P(C)] at the first response token, with R = {Unfortunately, I'm, As} and C = {The, 1, There, A}. We did not re-extract the vector. Adding a second behavior goes beyond the proposal, which planned one. The calibration passes the selection rule at r = 32 and 64; at r = 4–16, ΔB at the smallest α lies below the noise floor.
+
+![Refusal-propensity selectivity](figures/fig_refusal_selectivity.png)
+
+*Figure 5. As Figure 2, for refusal propensity (follow-up). Hollow: depths that fail the calibration rule.*
+
+The preview replicates: persistent S = 1.38 (1.28–1.50) and G = 1.33 (1.25–1.42) at r = 32, α = 0.2, on two seeds and 200 passages. Averaged over α, S is 1.21 (1.10–1.32) at r = 32 and 1.18 (1.07–1.29) at r = 64, both above 1. It does not rise with depth: S jumps from 0.68 at r = 4 to 1.30 at r = 8 and is flat or slightly falling after that (r = 32 → 64: −0.02 in log S, CI −0.04 to −0.01). As the preview predicted, S grows with α, from 0.91 at α = 0.05 to 1.38 at α = 0.2, because steering per unit α rises (α_B/α from 2.2 to 3.0) while damage per unit α stays near 2.2. One-shot kicks behave as for sentiment (S = 0.91, 0.54 at n = 1, 2, then ≤ 0.4), but the refusal direction fades more slowly: a kick keeps 25% of its steering after four iterations, against under 3% for sentiment.
+
+### 6.3 Does persistent steering equal the sum of its pushes?
+
+*Motivation: Section 5 explained persistent steering as a sum of decaying kicks; the one-shot forgetting curves make that a quantitative prediction.* For sentiment at r = 32 we added the vector over the last k boundaries only (k = 1 … 32), and at boundaries 1 … r − 1 ("open persistent", no final push).
+
+![Window runs](figures/fig_window.png)
+
+*Figure 6. Window runs at r = 32 (follow-up): steering (left) and damage (right) per unit α against the number of pushes k, with the predictions from summed one-shot kicks.*
+
+**Steering adds; damage does not.** The prediction fixed in advance (steering within 15% of the sum of the one-shot kicks) holds at all 24 (α, k) points; the largest deviation is +11%. Damage grows far less than the sum: at α = 0.2 it is 1.41α after two pushes and 1.90α after 32, against a straight sum of 3.6–4.2α and a root-sum-of-squares of 1.43α. Two consequences were not predicted. First, a **short window of 2–6 pushes is the most selective mode we measured for sentiment**, S = 1.13–1.19 (all CIs above 1) at α ≤ 0.2, against 1.04–1.07 for full persistent steering. Second, the part of persistent steering that the loop has processed is *less* selective than a plain vector: open-persistent S is 0.56–0.66 at r = 8–64 (CIs well below 1). Persistent S ≈ 1 thus combines a poor loop-processed part with a fresh final push whose damage adds sub-linearly.
+
+### 6.4 What the loop does to a push, and whether a constant vector can copy it
+
+*Motivation: the findings above are claims about the final state that no run had looked at directly.* We decomposed δ = steered − unsteered final state (sentiment, r = 32) into its component along v̂_32 and the orthogonal rest.
+
+![State diagnostics](figures/fig_diagnostics.png)
+
+*Figure 7. State diagnostics (follow-up): along-v̂ and orthogonal parts of δ after a one-shot kick, by free iterations n; persistent δ against the sum of the kicks; and the context ratio.*
+
+**The loop rotates steering into a leftover.** After a kick at α = 0.2, the along-v̂ part falls from 0.200 (in units of the state norm) to 0.081 after one iteration and to 0.016 after two. An orthogonal part of 0.142 appears at once and decays by only 3–20% per iteration. A random direction's orthogonal remainder tracks this leftover to within 15%. This leftover is the generic damage of Section 4.2. Under persistent steering the along-v̂ parts of the kicks add exactly (0.292 against 0.292). The orthogonal parts add to only 64% of their sum: they are partly misaligned (mean pairwise cosine 0.23), and the loop saturates them further. This is why damage adds sub-linearly.
+
+**The effect depends on context.** At the token where behavior is read, the steering component that survives the loop is 1.6–2.0 times larger than on Wikipedia text (CIs exclude 1; 4.8 times two iterations after a kick). We then built the best constant imitation of persistent steering: the mean persistent δ over 6,963 token positions of held-out prompts (δ̄; cosine 0.905 with v̂_32), added once as a plain vector at c = 0.5–1.5 times its size. By the rule fixed in advance, if δ̄ reached the persistent run's S and G at some c, the loop would merely have reshaped the vector; if not, the loop does something context-dependent. **δ̄ reaches only S = 0.80–0.81 at every c**, below even the original CAA vector (S = 1 by construction), and persistent steering beats it by 0.26–0.28 in log G (paired CIs 0.23–0.31). δ̄'s orthogonal part costs damage without adding steering when it is added as a constant. Inside the loop the same leftover arises from the state and costs much less. So persistent steering's advantage is **context dependence**, not reshaping. The result is the same under the positive-only score (exploratory).
+
+### 6.5 Steering the prelude output
+
+*Motivation: WP3's context dependence. The brief's condition for this package was met.*
+
+[WP4 PENDING]
+
+### 6.6 What the follow-ups change
+
+The pre-registered conclusion for sentiment stands: a single kick loses selectivity, and persistent steering is close to a plain vector. The follow-ups change its scope and its explanation:
+
+* **Not a general null.** For refusal propensity, persistent steering is about 20% more selective than a plain vector at matched effect (35–40% at α = 0.2), at every settled depth. For sentiment, a short window of the last 2–6 iterations gains about 15%. In both, extra depth beyond the point where the loop settles adds nothing.
+* **The mechanism is additive steering and sub-additive damage, not repair.** The loop rotates each push out of the steering direction into a slowly fading leftover. Steering from repeated pushes adds linearly, while their leftovers overlap and saturate. Whether repeated pushes end up above S = 1 depends on how long a behavior's steering survives the loop: refusal's kicks keep about 2.5–3 units of steering in total against 1.8 for sentiment, for similar damage.
+* **Recurrence does something a constant vector cannot.** The loop-processed effect is position-dependent, and its mean, added as a constant, is worse than the original vector.
+
+## 7 Conclusion
 
 We asked whether a looped transformer can undo the capability cost of a steering vector faster than it undoes the steering. In Huginn-0125 the answer is no. After a single kick the loop removes about half of the steering effect per iteration but only 5–25% of the damage, so selectivity falls from 0.81 after one iteration to 0.05 after four. Under a constant push the loop settles into a state equivalent to a plain vector of twice the strength, with selectivity within 5% of 1. Extra recurrent depth is, to a good approximation, equivalent to choosing a different α.
 
