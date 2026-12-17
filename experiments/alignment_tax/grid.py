@@ -105,7 +105,12 @@ def meandelta_config(base: dict, calibration_run: str, delta_run: str, delta_sha
                 check_reference_alphas=[base["reference_alphas"][i] for i in (6, 8, 10)])
 
 
-CONFIGS = {"sentiment": CONFIG, "refusal": REFUSAL_CONFIG, "window": WINDOW_CONFIG}
+# WP3b for sentiment: δ̄ from diag-v1 (persistent, α = 0.2, pilot-split prompts, seeds 0 and 1), frozen by hash.
+MEANDELTA_CONFIG = meandelta_config(
+    CONFIG, "grid-v1", "diag-v1", "e05218dc7f881bbba012f8eff969cb724f190a83c0ad86db8165f1b2fef4bd3b",
+    delta_norm=26.570948, scale=76.36911)
+
+CONFIGS = {"sentiment": CONFIG, "refusal": REFUSAL_CONFIG, "window": WINDOW_CONFIG, "meandelta": MEANDELTA_CONFIG}
 
 SEED_KEYS = {"prompts": "eval", "passages": "passage"}  # the pilot's sweep keys
 

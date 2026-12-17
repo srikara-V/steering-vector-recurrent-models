@@ -516,6 +516,46 @@ Saved: per item (mean over real token positions, and for prompts at the last tok
 
 Cost: about 780 iterations per passage batch at 0.022 s per passage-iteration: about 0.6 L4-hours with the prompts and δ̄, about 12 minutes of wall clock on six GPUs.
 
+#### Result (`diag-v1`): steering is converted into an orthogonal leftover, which superposes sub-additively
+
+About 0.55 L4-hours (one part was rerun for a metadata bug, about 2 minutes). Report: `results/diag-v1/report.json`, `fig_diagnostics.png`. Values are ÷ the state norm, on passages unless noted (prompts, averaged over positions, agree within about 15%).
+
+**1. Where steering and damage live: as expected, and more sharply.** A one-shot kick at α = 0.2 starts entirely along v̂_32 (the reference: along 0.200, orthogonal 0.002). One iteration later the along-v̂ part is 0.081, then 0.016, 0.001 and 0 by n = 4: it falls by more than half per iteration (×0.4, then ×0.2). It is not simply removed: at n = 1 an orthogonal part of 0.142 (0.71α) has appeared, and that part then decays slowly, by 3–20% per iteration (0.137, 0.114, 0.094, 0.065 at n = 2, 3, 4, 6; 0.046 at n = 8; 0.016 at n = 28). At α = 0.8 the pattern is the same (along 0.306 → 0.067 → 0.002; orthogonal 0.57 → 0.62 → 0.56 → 0.47). The random direction's own-direction part falls the same way (0.050 → 0.008 → 0) and its orthogonal remainder tracks the learned one's orthogonal part to within 15% at every n (0.135, 0.119, 0.101, 0.083 against 0.142, 0.137, 0.114, 0.094). So the loop rotates a steering push out of the steering direction into a slowly decaying leftover, and that leftover is what the generic, direction-independent damage of the one-shot runs is made of.
+
+**2. Why damage adds less than linearly.** For the learned vector at α = 0.2, compare δ(persistent) with Σ_n δ(one-shot n), n = 0 … 31:
+
+| | along v̂ | orthogonal | cosine (persistent, sum) | ‖persistent‖ ÷ ‖sum‖ |
+|---|---|---|---|---|
+| Persistent | 0.292 | 0.306 | 0.78 (prompts 0.80) | 0.76 (prompts 0.80) |
+| Sum of the 32 kicks | 0.292 | 0.480 | | |
+| Root-sum-of-squares of the kicks' orthogonal norms | | 0.295 | | |
+
+The along-v̂ part superposes exactly (0.292 against 0.292), which is why steering adds (WP2, prediction 1). The orthogonal part of persistent δ is only 64% of the kicks' summed orthogonal part and nearly equals their root-sum-of-squares. But the kicks' orthogonal parts are not at right angles: their mean pairwise cosine is 0.23 (0.40 between neighbours, 0.27 four apart, 0.18 sixteen apart). If they were added linearly they would give 0.48. So the right-angle explanation accounts for part of the sub-additivity (from a straight sum of norms down to 0.48); the rest is a nonlinear saturation of the orthogonal part when pushes overlap, which the loop does and a sum of separate kicks does not. That the result lands near the root-sum-of-squares appears to be a coincidence of the two effects.
+
+**3. Context dependence: present.** The ratio of the mean along-v̂ shift at the last token of the behavior prompts to that on passages (95% CI; exactly 1 for the reference, 1.000 observed):
+
+| Run (learned) | One-shot n = 1, α = 0.2 / 0.8 | n = 2, α = 0.2 / 0.8 | Persistent α = 0.1 / 0.2 |
+|---|---|---|---|
+| Ratio | 1.96 (1.94–1.99) / 1.63 (1.60–1.66) | 4.83 (4.67–4.99) / 3.45 (3.31–3.61) | 1.70 (1.68–1.73) / 1.63 (1.60–1.65) |
+
+From n = 3 on the passage shift is near 0 and the ratio is unstable (reported in the JSON, not interpreted). After processing by the loop, the steering component survives much better at the position where behavior is read (the token after " Overall, the movie was") than on Wikipedia text: about 2.4α against 1.5α for persistent α = 0.2. Averaged over all prompt positions the shift is like the passages' (0.313 against 0.292), so the dependence is on the position and its context, not on the text domain as such. The mean persistent δ at the prompts' last token and on passages have cosine 0.90. The random direction's ratios are meaningless (its along-v̂ shift is about 0). A constant vector cannot do this, but the effect's size on S is what WP3b measures.
+
+### WP3b: the mean-δ control, sentiment (settings frozen 2026-12-17, before the run)
+
+δ̄ = the mean persistent δ (learned, α = 0.2, r = 32) over every token position of the 240 pilot-split prompts (6,963 positions per seed), averaged over seeds 0 and 1 (their δ̄ agree to cosine 0.999998). `results/diag-v1/meandelta.safetensors`, sha256 `e05218dc7f881bbba012f8eff969cb724f190a83c0ad86db8165f1b2fef4bd3b`. ‖δ̄‖ = 26.57 (0.348 of the state norm); its cosine with v̂_32 is 0.905, so its along-v̂ part is 0.315 and the rest 0.148 (÷ state norm).
+
+| Setting | Value |
+|---|---|
+| Config | `grid.CONFIGS["meandelta"]` (`MEANDELTA_CONFIG`): stage 2 only, on `grid-v1` stage 1 (calibration, unsteered baselines, seeds, batches) |
+| Runs | c · δ̄ added once at boundary 32 (a plain reference vector), c = 0.5, 0.75, 1, 1.25, 1.5, i.e. α = 0.174, 0.261, 0.348, 0.435, 0.522 along δ̄/‖δ̄‖; 200 behavior prompts and 200 passages, two seeds. Three learned reference runs (α = 0.050, 0.108, 0.234) must reproduce `grid-v1` stage 1 exactly |
+| Comparison | `grid-v1` persistent, r = 32, α = 0.2: S = 1.07, G = 1.07 |
+| Analysis | `meandelta_analysis.py results/meandelta-v1 --calibration results/grid-v1 --persistent-alpha 0.2`: S and G per c with paired-bootstrap CIs (2,000 draws), CI overlap with the persistent run, and the paired difference log G(persistent) − log G(c · δ̄) |
+| Run name | `meandelta-v1` |
+
+**Reading (from the brief, fixed in advance).** If the δ̄ plain vector reaches the persistent run's S and G (CIs overlap) at some c: reshaping, a constant vector does as well. If the persistent run beats it (no c whose S and G CIs both overlap): context dependence. The paired difference in log G is reported next to the overlap rule as the sharper test. Secondary and exploratory (motivated by results already seen, WP0a and WP2): the same comparison under the positive-only score, and against the window k = 3.
+
+Cost: each batch needs the unsteered prefix to r = 32 and eight readouts: about 0.25 L4-hours with model loading, about 10 minutes of wall clock.
+
 ## Data
 
 `python experiments/alignment_tax/prepare_data.py` builds `data/` deterministically (seed 20261216); a rebuild reproduces the file hashes in `data/manifest.json`. The splits are frozen: do not re-draw them after seeing results.
