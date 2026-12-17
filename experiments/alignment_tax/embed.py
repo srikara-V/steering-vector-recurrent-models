@@ -86,5 +86,5 @@ def extraction(model, tokenizer, data: Path, cfg, state_vectors: Path) -> tuple[
         adapter=adapter_comparison(model, u_unit, v_unit),
         counts=dict(train=len(train), pilot=len(pilot)),
     )
-    tensors = dict(u_raw=u_raw.contiguous(), u_unit=u_unit.contiguous(), e_norm=torch.tensor(e_norm))
+    tensors = dict(u_raw=u_raw.contiguous(), u_unit=u_unit.contiguous(), e_norm=torch.tensor([e_norm], dtype=torch.float32))
     return tensors, summary
