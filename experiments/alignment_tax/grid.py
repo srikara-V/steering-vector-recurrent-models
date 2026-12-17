@@ -136,8 +136,13 @@ EMBED_PILOT_CONFIG = embed_config(
     CONFIG, "grid-v1", "embed-pilot-v1", None, np.geomspace(0.01, 2.56, 9).round(5).tolist(), [0.04, 0.32, 2.56],
     seeds=[0], passage_chunks=3, item_limit=dict(prompts=48, passages=24))
 
+# WP4 main sweep: α_e from the pilot by the frozen rule (README); the vector frozen by hash.
+EMBED_CONFIG = embed_config(
+    CONFIG, "grid-v1", "embed-pilot-v1", "4bc7c4fac2cc3146f12d88685d29de0e6aa54557cf079c4eab6d902938bd3914",
+    [0.01, 0.02, 0.04, 0.16, 0.32], [0.01, 0.32])
+
 CONFIGS = {"sentiment": CONFIG, "refusal": REFUSAL_CONFIG, "window": WINDOW_CONFIG, "meandelta": MEANDELTA_CONFIG,
-           "embed-pilot": EMBED_PILOT_CONFIG}
+           "embed-pilot": EMBED_PILOT_CONFIG, "embed": EMBED_CONFIG}
 
 SEED_KEYS = {"prompts": "eval", "passages": "passage"}  # the pilot's sweep keys
 

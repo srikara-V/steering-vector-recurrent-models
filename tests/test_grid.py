@@ -130,6 +130,14 @@ class GridTests(unittest.TestCase):
         self.assertFalse(any(k.startswith(("one_shot", "persistent")) for k in pilot))
         data = Path(__file__).resolve().parents[1] / "experiments" / "alignment_tax" / "data"
         self.assertEqual(grid.item_counts(data, pilot), {"prompts": 48, "passages": 24})
+        main = grid.CONFIGS["embed"]
+        self.assertEqual(len(grid.conditions(2, main)), 7 * 5 + 3)
+        self.assertEqual((main["seeds"], grid.item_counts(data, main)), ([0, 1], {"prompts": 200, "passages": 200}))
+        self.assertEqual(len(grid.parts(2, grid.item_counts(data, main), main)), 10)
+        self.assertEqual(len(main["embed"]["sha256"]), 64)
+        shared = ("vectors_sha256", "seeds", "prompt_batch", "passage_batch", "reference_alphas", "depths",
+                  "random_direction_seed", "behavior")
+        self.assertTrue(all(main[k] == grid.CONFIG[k] for k in shared))   # paired with grid-v1 stage 1
         specs = grid.parts(2, grid.item_counts(data, pilot), pilot)
         self.assertEqual([(s["kind"], s["items"]) for s in specs],
                          [("prompts", [0, 48]), ("passages", [0, 8]), ("passages", [8, 16]), ("passages", [16, 24])])

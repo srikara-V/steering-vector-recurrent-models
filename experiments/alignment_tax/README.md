@@ -630,6 +630,38 @@ WP3b found context dependence, which is the brief's condition for WP4. The core'
 modal run experiments/alignment_tax/modal_app.py::run_embed --run-name embed-pilot-v1 --config embed-pilot --extract
 ```
 
+#### Result (`embed-pilot-v1`): a weak e-space vector; steering e looks less selective than a plain vector
+
+0.18 L4-hours in the parts (estimate 0.2), about 4 minutes per part. Reports: `results/embed-pilot-v1/embed_extraction.json`, `report-pilot.json`. **Check: exact** (the three reference runs equal `grid-v1` stage 1 on these items).
+
+**Extraction.** ‖e‖ = 67.9 at every position (the prelude ends in a norm). The positive − negative difference at the last token is only 0.39, or 0.6% of ‖e‖ (the state vector at boundary 32 is much larger relative to its state). Split-half cosine 0.69, pilot-split AUROC 0.77, against ≥ 0.98 for the state vectors from t = 8. Two prelude layers carry little sentiment. u_unit is almost orthogonal to v̂_32 (cosine 0.05), and so are their images in the core: cos(W_e u_unit, W_s v̂_32) = −0.008. The gains per unit are similar (‖W_e u_unit‖ = 0.25, ‖W_s v̂_32‖ = 0.23).
+
+**Sweep** (one seed, 48 prompts, 24 passages; S on the full `grid-v1` calibration, orientation only). ΔB rises with α_e up to 0.64 (4.1 nats at r = 32) and then falls; ΔC passes 0.9 nats at α_e = 0.64 and 4.8 at 1.28. At r = 32, S is 0.63–0.73 at α_e = 0.02–0.32, and almost the same at r = 8, 16 and 64 (0.52–0.71). From r = 16 on, ΔB and ΔC hardly change with depth: the loop settles. The random e-direction does damage like the learned one (α_C ≈ 0.32 at α_e = 0.32) and almost no steering.
+
+**Rule (fixed above).** Qualifying α_e: 0.01, 0.02, 0.04, 0.08, 0.16, 0.32 (α_e = 0.64 has ΔC 0.95 > the cap 0.70). ΔB is non-decreasing over them, so WP4 proceeds. Thinned to five: **0.01, 0.02, 0.04, 0.16, 0.32**; random e-direction at **0.01 and 0.32**.
+
+### WP4 main sweep (settings and criteria frozen 2026-12-17, after the pilot, before the run)
+
+| Setting | Value |
+|---|---|
+| Config | `grid.CONFIGS["embed"]` (`EMBED_CONFIG`): stage 2 only, on `grid-v1` stage 1 (calibration, unsteered baselines, seeds 0 and 1, batches, 200 prompts, 200 passages) |
+| Vector | `results/embed-pilot-v1/embed_vectors.safetensors`, sha256 `4bc7c4fac2cc3146f12d88685d29de0e6aa54557cf079c4eab6d902938bd3914` (the volume copy matches; `grid.py` checks it); scale ‖e‖ = 67.92 |
+| Runs | u_unit added to e at every position, α_e = 0.01, 0.02, 0.04, 0.16, 0.32 (learned) and 0.01, 0.32 (random e-direction, seed 501), read at r = 4, 8, 16, 32, 64; three learned reference runs at r = 32 (α = 0.05024, 0.10841, 0.23392) that must reproduce `grid-v1` stage 1 exactly |
+| Analysis | `embed_analysis.py main results/embed-v1 --calibration results/grid-v1`: per depth and α_e, S and G with paired-bootstrap CIs (2,000 draws); per depth the mean log S over α_e (only where S is defined); the trend from r = 8 (the smallest depth passing `grid-v1`'s frozen rule) to r = 64; α_C/α_e of the random e-direction; `grid-v1`'s persistent S per depth alongside |
+| Run name | `embed-v1` |
+
+**Criteria and reading (fixed now).**
+
+1. *Hypothesis (brief): S rises with r while the loop absorbs the changed input.* Supported if the trend r = 8 → 64 in mean log S has a CI above 0. A CI below 0, or one that includes 0, rejects it. (The pilot suggests flat; this is recorded as the expectation, not a criterion.)
+2. *Steering e against a plain vector:* mean log S at r = 32 and 64, with CIs. Above 1: steering the input to the loop beats a plain vector. Below 1: it is worse.
+3. *Against persistent steering* (descriptive, no test): S of steering e beside `grid-v1`'s persistent S at each depth.
+
+**Cost estimate.** Per passage batch: 32 unsteered iterations and seven passes of 64 (480 iterations) plus 38 readouts. The pilot measured 155 s for 800 iterations and 63 readouts per batch of 8, so about 95 s per passage batch, and 50 passage batches in all (two seeds). Prompts, from the pilot's 61.6 s per batch scaled by 0.6: about 37 s × 26 batches. Together about 5,700 s, **about 1.6 L4-hours** in the parts (1.7 with model loading), about 12 minutes of wall clock on ten GPUs. Budget after it: about 8.2 L4-hours of 10.
+
+```sh
+modal run experiments/alignment_tax/modal_app.py::run_embed --run-name embed-v1 --config embed
+```
+
 ## Data
 
 `python experiments/alignment_tax/prepare_data.py` builds `data/` deterministically (seed 20261216); a rebuild reproduces the file hashes in `data/manifest.json`. The splits are frozen: do not re-draw them after seeing results.
