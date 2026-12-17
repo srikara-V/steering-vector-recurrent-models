@@ -10,6 +10,9 @@ iterations. The three modes of the study are boundary sets:
 * one-shot, ``n`` iterations before the end: ``{r - n}``.
 * persistent: ``{1, …, r}``. The vector is added after every iteration.
 
+Two follow-up modes (WP2): a window over the last ``k`` boundaries,
+``{r - k + 1, …, r}``, and open persistent, ``{1, …, r - 1}``.
+
 The vector added at boundary ``k`` is ``magnitude * scale * direction[k]`` at every
 token position. In the study ``magnitude`` is α and ``scale`` is the unsteered
 state norm. Each iteration ends with an RMSNorm, so every state at ``k >= 1`` has
@@ -56,6 +59,24 @@ class BoundaryIntervention:
     def persistent(cls, steps: int, direction=None, magnitude=0.0, **kwargs):
         """After every iteration: boundaries 1 through ``steps``."""
         return cls(tuple(range(1, steps + 1)), direction, magnitude, **kwargs)
+
+    @classmethod
+    def window(cls, steps: int, k: int, direction=None, magnitude=0.0, **kwargs):
+        """At the last ``k`` boundaries, ``steps - k + 1`` through ``steps``.
+
+        ``k = 1`` is the reference mode and ``k = steps`` is the persistent mode."""
+        if type(k) is not int or not 1 <= k <= steps:
+            raise ValueError("k must be an integer in [1, steps]")
+        return cls(tuple(range(steps - k + 1, steps + 1)), direction, magnitude, **kwargs)
+
+    @classmethod
+    def open_persistent(cls, steps: int, direction=None, magnitude=0.0, **kwargs):
+        """After every iteration except the last: boundaries 1 through ``steps - 1``.
+
+        The persistent mode without its final push, which goes straight to the coda."""
+        if type(steps) is not int or steps < 2:
+            raise ValueError("Open persistent needs at least two iterations")
+        return cls(tuple(range(1, steps)), direction, magnitude, **kwargs)
 
     @property
     def boundaries(self) -> frozenset[int]:

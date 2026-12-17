@@ -396,6 +396,49 @@ python experiments/alignment_tax/grid_analysis.py experiments/alignment_tax/resu
 
 **Cost estimate.** Stage 1 as `grid-v1` (0.72 L4-hours): about 0.75 L4-hours, about 10 minutes of wall clock on ten GPUs. Stage 2 has one more persistent α pass per direction-α pair than `grid-v1` (7 against 6 passes to r = 64 per batch), so about 2.9 L4-hours against 2.7, about 25 minutes of wall clock. WP1 in all: about 3.7 L4-hours.
 
+### WP2: does persistent steering equal the sum of its pushes? (settings, predictions and criteria frozen 2026-12-17, before the run)
+
+Motivation (from `grid-v1`, already seen): persistent steering is close to the sum of the one-shot kicks (α_B/α ≈ 2.0 observed against 1.84 summed), but persistent damage is clearly less than the sum (α_C/α ≈ 1.9 against 2.7 summed through n = 4). And persistent mode contains a plain reference push at boundary r, about half its steering, with S = 1 by definition, which pulls persistent S toward 1.
+
+**New modes** (`BoundaryIntervention.window`, `BoundaryIntervention.open_persistent`; `fast.persistent_states(..., open_depths=...)`):
+
+- **Window, last k**: added at boundaries r − k + 1 … r, r = 32, k = 1, 2, 3, 4, 6, 8, 16, 32. k = 1 is the reference and k = 32 is persistent.
+- **Open persistent**: boundaries 1 … r − 1, at r = 4, 8, 16, 32, 64: the state the persistent pass has at boundary r just *before* its last push, so one pass gives persistent and open persistent at every depth.
+
+| Setting | Value |
+|---|---|
+| Config | `grid.CONFIGS["window"]` (`WINDOW_CONFIG`): stage 2 only; seeds, batches, vectors, depths and rule as `grid-v1` |
+| Calibration and unsteered baselines | `grid-v1` stage 1 (no new reference runs) |
+| α | learned 0.05, 0.1, 0.2, 0.4; random 0.1, 0.4 (window and open persistent; persistent at the same α is read off the same pass) |
+| Built-in checks (exact) | the persistent runs equal `grid-v1` stage 2 (maximum difference 0 on ΔB and ΔC readouts); three learned reference runs at α = 0.05024, 0.10841, 0.23392 equal `grid-v1` stage 1; k = 32 is the persistent run at r = 32 by construction (it is read off the persistent pass; `tests/test_fast.py` checks that the window path gives the same state) |
+| Run name | `window-v1` |
+| Analysis | `window_analysis.py results/window-v1 --calibration results/grid-v1`, 2,000 draws |
+
+```sh
+modal run experiments/alignment_tax/modal_app.py::run_grid --run-name window-v1 --stage 2 --config window
+modal volume get huginn-alignment-tax results/window-v1 experiments/alignment_tax/results/
+python experiments/alignment_tax/window_analysis.py experiments/alignment_tax/results/window-v1 \
+    --calibration experiments/alignment_tax/results/grid-v1
+```
+
+**Predictions** (`window_analysis.py --predict results/grid-v1`). The window of length k is k pushes, the one at boundary r − j followed by j free iterations (j = 0 … k − 1). With f(j) the one-shot α_B(n = j)/α (or α_C) from `grid-v1` and f(0) = 1: gaps in n are filled linearly in j, a value below the floor between two defined ones is interpolated, and after the last defined n the steering is 0 while the damage is a range (0, or a linear decay to 0 at the next measured n). There are no one-shot runs at α = 0.05, so predictions exist for α = 0.1, 0.2 and 0.4.
+
+| k | 1 | 2 | 3 | 4 | 6 | 8 | 16 | 32 |
+|---|---|---|---|---|---|---|---|---|
+| Steering sum, α_B(k)/α (α = 0.1 / 0.2 / 0.4) | 1 / 1 / 1 | 1.58 / 1.58 / 1.57 | 1.73 / 1.75 / 1.76 | 1.80 / 1.84 / 1.86 | 1.80 / 1.84 / 1.86 | same | same | same |
+| Damage, root-sum-of-squares, α = 0.2 | 1 | 1.19 | 1.27 | 1.34 | 1.38 | 1.41 | 1.42–1.44 | 1.42–1.44 |
+| Damage, straight sum, α = 0.2 | 1 | 1.64 | 2.08 | 2.51 | 2.96 | 3.38 | 3.55–4.15 | 3.55–4.15 |
+| Damage, RSS / sum, α = 0.1 | 1 / 1 | 1.18 / 1.62 | 1.20 / 1.86 | 1.24 / 2.18 | 1.29 / 2.66 | 1.31 / 2.97 | 1.32 / 3.12–3.64 | same |
+| Damage, RSS / sum, α = 0.4 | 1 / 1 | 1.21 / 1.68 | 1.34 / 2.26 | 1.44 / 2.78 | 1.53 / 3.50 | 1.57 / 4.02 | 1.58–1.61 / 4.22–4.89 | same |
+
+1. *Steering adds up*: observed α_B(k)/α within 15% of the steering sum at every k and α (0.1, 0.2, 0.4) where both are defined. **Pass/fail.** (k = 32 is already known from `grid-v1`: 1.98, 2.04, 1.81 observed against 1.80, 1.84, 1.86, ratios 1.10, 1.11, 0.97; the new information is k = 2 … 16.)
+2. *Damage adds up less than linearly*: α_C(k)/α against the root-sum-of-squares and the straight sum, for every k. **No pass threshold**: this is the measurement of the puzzle. (At k = 32 it is known: 1.90 at α = 0.2, between 1.43 and 3.55–4.15.)
+3. *Open persistent*: α_B/α ≈ α_B(persistent)/α − 1, i.e. about 0.98, 1.04, 0.81 at r = 32 for α = 0.1, 0.2, 0.4. Its S is the selectivity of the loop-processed part alone, the cleanest test of H2: S (mean log S over α, 95% CI) at each depth, and the trend from r = 8 to r = 64 with the frozen analysis (r = 4 fails the rule). G is reported next to it.
+
+**Reading, fixed in advance.** If prediction 1 holds and open-persistent S ≈ 1 (CI covering 1, or within 0.9–1.1): the null is a one-parameter account (steering adds; one forgetting curve), and persistent S ≈ 1 was not an artifact of the last push. If open-persistent S differs clearly from 1 (CI excluding 1 and outside 0.9–1.1) in either direction, the last push was masking a loop effect; the sign is reported.
+
+**Cost estimate.** Per passage batch: 32 unsteered iterations, 198 window iterations (k < 32) and six persistent passes to r = 64 (378 iterations), about 610 iterations against about 850 in `grid-v1` stage 2, plus 105 readouts against 78. From `grid-v1`'s measured costs (0.022 s per passage-iteration, 0.026 s per readout) about 16 s per passage, about 2.2 L4-hours in all, about 20 minutes of wall clock on ten GPUs.
+
 ## Data
 
 `python experiments/alignment_tax/prepare_data.py` builds `data/` deterministically (seed 20261216); a rebuild reproduces the file hashes in `data/manifest.json`. The splits are frozen: do not re-draw them after seeing results.

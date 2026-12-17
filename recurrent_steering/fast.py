@@ -99,26 +99,36 @@ def resume(model, p: Prefix, start: int, steps: int, intervention: BoundaryInter
 
 @torch.inference_mode()
 def persistent_states(model, p: Prefix, depths: Iterable[int], direction: Tensor, magnitude: float,
-                      scale: float = 1.0) -> dict[int, Tensor]:
+                      scale: float = 1.0, open_depths: Iterable[int] = ()):
     """Final states of persistent runs at several depths, from one pass.
 
     A persistent run at depth r adds the vector at boundaries 1 … r. Up to and
     including the addition at boundary r, a deeper persistent run does exactly the
     same, so its state just after that addition is the depth-r run's final state.
     Needs boundary 1 in the cache.
+
+    With ``open_depths``, also the final states of *open* persistent runs (boundaries
+    1 … r − 1): the same pass's state at boundary r just *before* its addition.
+    Returns ``(closed, open)`` then, and only ``closed`` otherwise.
     """
-    depths = sorted(set(depths))
-    if not depths or depths[0] < 1:
+    depths, open_depths = sorted(set(depths)), sorted(set(open_depths))
+    if not depths and not open_depths or min(depths + open_depths) < 1:
         raise ValueError("Persistent depths must be positive")
+    if open_depths and open_depths[0] < 2:
+        raise ValueError("Open persistent depths must be at least 2")
     seen: dict[int, Tensor] = {}
+    seen_open: dict[int, Tensor] = {}
 
     def keep(k, before, after):
         if k in depths:
             seen[k] = after
+        if k in open_depths:
+            seen_open[k] = before
 
-    control = BoundaryIntervention.persistent(depths[-1], direction, magnitude, scale=scale, observe=keep)
-    resume(model, p, 1, depths[-1], control)
-    return seen
+    last = max(depths + open_depths)
+    control = BoundaryIntervention.persistent(last, direction, magnitude, scale=scale, observe=keep)
+    resume(model, p, 1, last, control)
+    return (seen, seen_open) if open_depths else seen
 
 
 @torch.inference_mode()

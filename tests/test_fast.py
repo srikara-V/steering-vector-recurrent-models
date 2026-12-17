@@ -48,6 +48,25 @@ class SplitForwardTests(unittest.TestCase):
                 expected = self.full(r, BI.persistent(r, self.v, 0.3, scale=1.7))
                 torch.testing.assert_close(decode(self.model, state, p.freqs), expected, atol=0, rtol=0)
 
+    def test_window_and_open_persistent_match_full_forward(self):
+        p = prefix(self.model, self.ids, 11, keep=(1, 4, 6))
+        for k, start in ((1, 6), (3, 4), (6, 1)):
+            control = BI.window(6, k, self.v, 0.3, scale=1.7)
+            self.assertEqual(sorted(control.boundaries), list(range(7 - k, 7)))
+            with self.subTest(k=k):
+                got = decode(self.model, resume(self.model, p, start, 6, control), p.freqs)
+                torch.testing.assert_close(got, self.full(6, control), atol=0, rtol=0)
+        self.assertEqual(BI.window(6, 1, self.v, 0.3).boundaries, BI.reference(6, self.v, 0.3).boundaries)
+        self.assertEqual(BI.window(6, 6, self.v, 0.3).boundaries, BI.persistent(6, self.v, 0.3).boundaries)
+        closed, open_ = persistent_states(self.model, p, (2, 6), self.v, 0.3, scale=1.7, open_depths=(2, 4, 6))
+        self.assertEqual((sorted(closed), sorted(open_)), ([2, 6], [2, 4, 6]))
+        for r, state in open_.items():
+            with self.subTest(open_depth=r):
+                expected = self.full(r, BI.open_persistent(r, self.v, 0.3, scale=1.7))
+                torch.testing.assert_close(decode(self.model, state, p.freqs), expected, atol=0, rtol=0)
+        torch.testing.assert_close(decode(self.model, closed[6], p.freqs),
+                                   self.full(6, BI.persistent(6, self.v, 0.3, scale=1.7)), atol=0, rtol=0)
+
     def test_rejects_interventions_before_the_cache(self):
         p = prefix(self.model, self.ids, 11, keep=(4,))
         with self.assertRaisesRegex(ValueError, "precedes"):

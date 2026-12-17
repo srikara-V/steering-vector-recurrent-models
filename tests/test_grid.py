@@ -28,6 +28,7 @@ TINY = dict(grid.CONFIG, depths=[2, 4, 6], reference_alphas=[0.1, 0.3, 0.9], one
             one_shot_n=[1, 3], one_shot_alphas=[0.2, 0.5], one_shot_random_alphas=[0.5],
             persistent_alphas=[0.1, 0.3], persistent_random_alphas=[0.3], prompt_batch=2, passage_batch=2,
             passage_chunks=2, rule_max_alpha=0.9, rule_random_max_alpha=0.3)
+TINY_WINDOW = dict(grid.window_config(TINY, [0.2, 0.5], [0.5], "tiny", [0.3]), window_depth=4, window_k=[1, 2, 4])
 SCALE, CANDIDATES = 1.7, [3, 5, 7, 9]
 
 
@@ -105,10 +106,19 @@ class GridTests(unittest.TestCase):
         self.assertLess(float((random * learned).sum(1).abs().max()), 0.3)
         BI.persistent(8, random, 0.1).validate(8, 512)  # unit rows, accepted by the intervention
 
+    def test_window_config(self):
+        conds = grid.conditions(2, TINY_WINDOW)
+        self.assertEqual(len(conds), 3 * 3 + 2 * 3 * 3 + 1)
+        self.assertEqual(sum(c.from_persistent_pass for c in conds), 3 + 2 * 3 * 3)
+        window = grid.WINDOW_CONFIG
+        self.assertEqual(len(grid.conditions(2, window)), 8 * 6 + 2 * 5 * 6 + 3)
+        self.assertEqual(window["check_reference_alphas"], [0.05024, 0.10841, 0.23392])
+        self.assertFalse(any(k.startswith(("one_shot", "persistent")) for k in window))
+
     def test_every_readout_matches_the_full_forward(self):
-        for stage in (1, 2):
-            conds = grid.conditions(stage, TINY)
-            for spec, values in self.run_stage(stage, TINY).values():
+        for stage, cfg in ((1, TINY), (2, TINY), (2, TINY_WINDOW)):
+            conds = grid.conditions(stage, cfg)
+            for spec, values in self.run_stage(stage, cfg).values():
                 kind, size = spec["kind"], TINY[f"{spec['kind'][:-1]}_batch"]
                 lo, hi = spec["batches"]
                 batches = list(prompt_batches(self.model, self.items[kind], size))[lo:hi]
@@ -126,7 +136,9 @@ class GridTests(unittest.TestCase):
         control = {"none": lambda: None,
                    "reference": lambda: BI.reference(c.depth, d, c.alpha, scale=SCALE),
                    "one_shot": lambda: BI.one_shot(c.depth, c.n, d, c.alpha, scale=SCALE),
-                   "persistent": lambda: BI.persistent(c.depth, d, c.alpha, scale=SCALE)}[c.mode]()
+                   "persistent": lambda: BI.persistent(c.depth, d, c.alpha, scale=SCALE),
+                   "window": lambda: BI.window(c.depth, c.k, d, c.alpha, scale=SCALE),
+                   "open_persistent": lambda: BI.open_persistent(c.depth, d, c.alpha, scale=SCALE)}[c.mode]()
         torch.manual_seed(seed)
         logits = self.model(ids, num_steps=c.depth, boundary_intervention=control).logits.float()
         if kind == "prompts":

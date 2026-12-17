@@ -71,24 +71,49 @@ REFUSAL_CONFIG = dict(
     persistent_random_alphas=[0.1, 0.2],
 )
 
-CONFIGS = {"sentiment": CONFIG, "refusal": REFUSAL_CONFIG}
+
+
+def window_config(base: dict, alphas: list[float], random_alphas: list[float], calibration_run: str,
+                  check_reference_alphas: list[float] | None = None) -> dict:
+    """Follow-up WP2: stage 2 only, on the calibration (stage 1) of ``calibration_run``.
+
+    At r = 32, a window over the last k boundaries; at every depth, open persistent
+    (boundaries 1 … r − 1) and persistent; and three learned reference runs at
+    grid-v1 reference α values, which must reproduce that run's stage 1 exactly.
+    """
+    cfg = {k: v for k, v in base.items() if not k.startswith(("one_shot", "persistent"))}
+    return dict(cfg, calibration_run=calibration_run, window_depth=32, window_k=[1, 2, 3, 4, 6, 8, 16, 32],
+                window_alphas=alphas, window_random_alphas=random_alphas,
+                check_reference_alphas=check_reference_alphas or [base["reference_alphas"][i] for i in (6, 8, 10)])
+
+
+WINDOW_CONFIG = window_config(CONFIG, [0.05, 0.1, 0.2, 0.4], [0.1, 0.4], "grid-v1")
+
+CONFIGS = {"sentiment": CONFIG, "refusal": REFUSAL_CONFIG, "window": WINDOW_CONFIG}
 
 SEED_KEYS = {"prompts": "eval", "passages": "passage"}  # the pilot's sweep keys
 
 
 @dataclass(frozen=True)
 class Condition:
-    mode: str                # "none" (unsteered), "reference", "one_shot" or "persistent"
+    mode: str                # "none" (unsteered), "reference", "one_shot", "persistent",
+                             # or (follow-up WP2) "window" and "open_persistent"
     depth: int               # total iterations r
     vector: str = "none"     # "learned", "random" or "none"
     alpha: float = 0.0
     n: int = 0               # one-shot: free iterations after the addition
+    k: int = 0               # window: number of boundaries, r − k + 1 … r
 
     @property
     def start(self) -> int:
         """The cached unsteered boundary the run resumes from."""
-        return {"none": self.depth, "reference": self.depth,
-                "one_shot": self.depth - self.n, "persistent": 1}[self.mode]
+        return {"none": self.depth, "reference": self.depth, "one_shot": self.depth - self.n,
+                "persistent": 1, "open_persistent": 1, "window": self.depth - self.k + 1}[self.mode]
+
+    @property
+    def from_persistent_pass(self) -> bool:
+        """Read off a shared persistent pass: persistent, open persistent, and the full window (k = r)."""
+        return self.mode in ("persistent", "open_persistent") or (self.mode == "window" and self.k == self.depth)
 
 
 def conditions(stage: int, cfg=CONFIG) -> list[Condition]:
@@ -98,6 +123,17 @@ def conditions(stage: int, cfg=CONFIG) -> list[Condition]:
             out.append(Condition("none", r))
             for vec in ("learned", "random"):
                 out += [Condition("reference", r, vec, a) for a in cfg["reference_alphas"]]
+        return out
+    if stage == 2 and "window_k" in cfg:
+        r = cfg["window_depth"]
+        out = [Condition("window", r, vec, a, k=k)
+               for vec, alphas in (("learned", cfg["window_alphas"]), ("random", cfg["window_random_alphas"]))
+               for k in cfg["window_k"] for a in alphas]
+        out += [Condition(mode, d, vec, a)
+                for mode in ("open_persistent", "persistent")
+                for vec, alphas in (("learned", cfg["window_alphas"]), ("random", cfg["window_random_alphas"]))
+                for a in alphas for d in cfg["depths"]]
+        out += [Condition("reference", r, "learned", a) for a in cfg["check_reference_alphas"]]
         return out
     if stage == 2:
         r = cfg["one_shot_depth"]
@@ -161,20 +197,27 @@ def final_states(model, p, conds: list[Condition], directions: dict, scale: floa
     """
     persistent: dict[tuple, list[int]] = {}
     for i, c in enumerate(conds):
-        if c.mode == "persistent":
+        if c.from_persistent_pass:
             persistent.setdefault((c.vector, c.alpha), []).append(i)
             continue
         if c.mode == "none":
             control = None
         elif c.mode == "reference":
             control = BI.reference(c.depth, directions[c.vector], c.alpha, scale=scale)
+        elif c.mode == "window":
+            control = BI.window(c.depth, c.k, directions[c.vector], c.alpha, scale=scale)
         else:
             control = BI.one_shot(c.depth, c.n, directions[c.vector], c.alpha, scale=scale)
         yield i, resume(model, p, c.start, c.depth, control)
     for (vec, alpha), idx in persistent.items():
-        states = persistent_states(model, p, [conds[i].depth for i in idx], directions[vec], alpha, scale)
+        closed = [conds[i].depth for i in idx if conds[i].mode != "open_persistent"]
+        opened = [conds[i].depth for i in idx if conds[i].mode == "open_persistent"]
+        if opened:
+            states, open_states = persistent_states(model, p, closed, directions[vec], alpha, scale, opened)
+        else:
+            states, open_states = persistent_states(model, p, closed, directions[vec], alpha, scale), {}
         for i in idx:
-            yield i, states[conds[i].depth]
+            yield i, (open_states if conds[i].mode == "open_persistent" else states)[conds[i].depth]
 
 
 @torch.inference_mode()
