@@ -33,12 +33,13 @@ We use [Huginn-0125](https://huggingface.co/tomg-group-umd/huginn-0125) ([Geipin
 recurrent_steering/        core package
   model.py                 pinned Huginn loader, forward() and generate() at fixed depth
   intervention.py          BoundaryIntervention: reference / one-shot / persistent injection
+  fast.py                  split forward that reuses the unsteered loop across an α sweep
+  selectivity.py           calibration curves, S = α_B / α_C, bootstrap intervals
   _huginn/                 copy of the checkpoint's modeling code, patched to accept an intervention
-  smoke.py                 end-to-end check on the real weights
-  verify_upstream.py       exact-logit parity against the unmodified, hash-verified checkpoint code
 tests/                     unit tests on a tiny random Huginn
-experiments/alignment_tax/ the study: decisions, Modal app, week-1 checks
-docs/proposal.md           full proposal draft
+experiments/alignment_tax/ the study: decisions, data, Modal app, pilots
+docs/proposal.md           proposal (short version)
+docs/proposal_full.md      full draft: method, run grid, analysis rules, risks
 archive/                   earlier exploratory pilots and what they found
 ```
 
@@ -61,10 +62,10 @@ python -m unittest discover -s tests -v                # fast, CPU, no download
 GPU work runs on [Modal](https://modal.com). Install the client (`pip install modal`), authenticate (`modal setup`), then from the repository root:
 
 ```sh
-modal run experiments/alignment_tax/modal_app.py::main  # cache checkpoint, smoke, parity, week-1 checks
+modal run experiments/alignment_tax/modal_app.py::run_pilot --run-name sentiment-pilot-v1 --behavior sentiment
 ```
 
-The app uses the volume `huginn-alignment-tax` for the Hugging Face cache and results. On a local GPU the same checks are `python -m recurrent_steering --device cuda:0 smoke` and `python -m recurrent_steering.verify_upstream --device cuda:0`.
+The app uses the volume `huginn-alignment-tax` for the Hugging Face cache and results. The one-time week-1 checks (smoke test, exact parity with the upstream checkpoint code, depth independence, timing) passed and were removed; they are at commit `e70ee3a`.
 
 ## Using the intervention
 
@@ -77,13 +78,13 @@ from recurrent_steering.intervention import BoundaryIntervention as BI
 model, tok = load_model("cuda:0", "bfloat16")
 ids = encode(model, tok, "Explain how vaccines work.")
 
-study = dict(positions="all", boundary_scale=state_norms)   # the study's convention
-forward(model, ids, steps=32, seed=0, intervention=BI.reference(32, v_hat, alpha, **study))
-forward(model, ids, steps=32, seed=0, intervention=BI.one_shot(32, 8, v_hat, alpha, **study))
-forward(model, ids, steps=32, seed=0, intervention=BI.persistent(32, v_hat, alpha, **study))
+norm = 76.37   # every recurrent state has this length, because each iteration ends with an RMSNorm
+forward(model, ids, steps=32, seed=0, intervention=BI.reference(32, v_hat, alpha, scale=norm))
+forward(model, ids, steps=32, seed=0, intervention=BI.one_shot(32, 8, v_hat, alpha, scale=norm))
+forward(model, ids, steps=32, seed=0, intervention=BI.persistent(32, v_hat, alpha, scale=norm))
 ```
 
-`v_hat` holds unit vectors, either one shared `(5280,)` vector or a `(r + 1, 5280)` matrix whose row `k` is used at boundary `k`. `state_norms[k]` is the mean unsteered state norm at boundary `k`, so the added vector is `alpha * state_norms[k] * v_hat[k]`. `positions="all"` adds it at every token; the default `"last"` adds it only at the last prompt token (or the current token while decoding). Use the same `seed` across conditions, because Huginn draws a random initial state.
+`v_hat` holds unit vectors, either one shared `(5280,)` vector or a `(r + 1, 5280)` matrix whose row `k` is used at boundary `k`. The added vector is `alpha * scale * v_hat[k]`, at every token position, so α is the added length divided by the state length. The pilots measure `scale` as the mean unsteered state norm (`state_norm` in `vectors.safetensors`). Use the same `seed` across conditions, because Huginn draws a random initial state.
 
 ## Provenance and license
 

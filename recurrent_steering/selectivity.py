@@ -1,4 +1,4 @@
-"""Selectivity S = α_B / α_C (proposal §3.2 and §4.5).
+"""Selectivity S = α_B / α_C (full draft §3.2 and §4.5).
 
 All inputs are *paired differences* (steered minus unsteered, same depth, same
 starting state), one value per item, already averaged over starting states:

@@ -7,7 +7,7 @@ data/manifest.json. The splits are a deterministic function of SEED, so
 rerunning reproduces them byte for byte. Freeze the splits before the main
 runs: never re-draw them after looking at results.
 
-Splits (proposal §4.2–4.3):
+Splits (full draft §4.2–4.3):
 
 | File                      | Contents                                    | Use                                  |
 |---------------------------|---------------------------------------------|--------------------------------------|

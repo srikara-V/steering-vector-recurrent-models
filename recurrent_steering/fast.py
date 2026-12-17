@@ -10,7 +10,7 @@ Usage::
 
     p = prefix(model, ids, seed, keep=(32,))         # prelude + 32 unsteered iterations
     for alpha in alphas:
-        state = resume(model, p, 32, 32, BoundaryIntervention.reference(32, v, alpha, positions="all"))
+        state = resume(model, p, 32, 32, BoundaryIntervention.reference(32, v, alpha, scale=76.37))
         logits = decode(model, state, p.freqs)
 
 ``tests/test_fast.py`` checks that this reproduces ``model(ids, num_steps=r,
@@ -71,10 +71,6 @@ def prefix(model, ids: Tensor, seed: int, keep: Iterable[int]) -> Prefix:
     return Prefix(embeds, freqs, states)
 
 
-def _all_positions(x: Tensor) -> Tensor:
-    return torch.full((x.shape[0],), x.shape[1] - 1, dtype=torch.long, device=x.device)
-
-
 @torch.inference_mode()
 def resume(model, p: Prefix, start: int, steps: int, intervention: BoundaryIntervention | None = None) -> Tensor:
     """Continue from the cached state at boundary ``start`` to boundary ``steps``.
@@ -90,12 +86,10 @@ def resume(model, p: Prefix, start: int, steps: int, intervention: BoundaryInter
         early = [k for k in intervention.boundaries if k < start]
         if early and intervention.magnitude:
             raise ValueError(f"Intervention at boundaries {early} precedes the cached boundary {start}")
-        if intervention.positions != "all":
-            raise ValueError("The split forward supports positions='all' only")
     x = p.states[start]
     for step in range(start, steps + 1):
         if intervention is not None:
-            x = intervention.apply(step, x, _all_positions(x))
+            x = intervention.apply(step, x)
         if step < steps:
             x = _core(model, x, p.embeds, p.freqs, step)
     return x

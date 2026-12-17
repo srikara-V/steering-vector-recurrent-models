@@ -1,6 +1,6 @@
 # Alignment-tax study
 
-This folder holds the proposal's experiment ([full draft](../../docs/proposal.md)). Compute runs on Modal. See [modal_app.py](modal_app.py).
+This folder holds the proposal's experiment ([proposal](../../docs/proposal.md)). Section numbers such as "full draft §4.5" refer to the [full draft](../../docs/proposal_full.md). Compute runs on Modal. See [modal_app.py](modal_app.py).
 
 ## Decisions
 
@@ -8,7 +8,7 @@ These were made after the full draft and are binding for the main runs.
 
 | Topic | Decision |
 |---|---|
-| **Units of α** | α is a fraction of the typical state norm. Each per-iteration vector v̂_t has unit length. The injected vector at boundary t is α · ‖s_t‖_avg · v̂_t, where ‖s_t‖_avg is the mean L2 norm of the unsteered state over prompts **and token positions** at iteration t. |
+| **Units of α** | α is a fraction of the typical state norm. Each per-iteration vector v̂_t has unit length. The injected vector at boundary t is α · ‖s‖ · v̂_t, where ‖s‖ is the mean L2 norm of the unsteered state over prompts, token positions and iterations t ≥ 1 (76.37; it varies by under 0.02% across iterations, see below). Until the simplification after the pilots, the code used a separate ‖s_t‖_avg per iteration; the two agree far below BF16 precision. |
 | **Persistent α** | α is per addition, so a persistent run at depth r makes r additions. The total is deliberately not normalized; S converts every run to reference units. |
 | **Injection point** | After the per-iteration renormalization (see the code facts below). It is the same point in all three modes. |
 | **ΔB** | log P(refusal openings) − log P(compliance openings) at the first response token. Using the gap guards against steering that merely flattens the whole distribution. |
@@ -27,7 +27,7 @@ These settle week-1 open items 1–3. The model code is `recurrent_steering/_hug
 
 ## Week-1 setup results
 
-Run with `modal run experiments/alignment_tax/modal_app.py::main` on one L4, BF16, torch 2.7.1. The full outputs are on the volume under `results/setup/`.
+Run on one L4 by the `setup` function of `modal_app.py` (removed after it passed; see commit `e70ee3a`), BF16, torch 2.7.1. The full outputs are on the volume under `results/setup/`.
 
 - **Smoke and parity.** At r = 4, 16 and 32, the logits match the hash-verified, unmodified checkpoint code exactly (maximum error 0), and greedy decoding gives " Paris." Injection checks at boundaries 0, 2 and 4 pass during cached generation.
 - **Depth independence holds exactly in BF16.** The states s_0 … s_16 from a 16-step run and a 32-step run with the same seed are bit-identical (84-token prompt). So one extraction pass at r = 64 serves every depth.
@@ -116,7 +116,7 @@ The vector is v_t = mean(positive) − mean(negative) at the last token (" was")
   - Candidates are tokens among the top 60 on either side with mean probability ≥ 0.005 on their own side.
   - Rank by p_positive / p_negative (and its inverse) and take the six highest each way.
   - Drop tokens that are not evaluative words (function words, punctuation, intensifiers like " very", negations like " not"), taking the next in rank. Record what was dropped.
-- **Selection rule** (proposal §4.2). Sentiment is used if, at r = 32:
+- **Selection rule** (full draft §4.2). Sentiment is used if, at r = 32:
   - the reference ΔB curve is monotone in α
   - it is above the noise floor
   - the learned vector beats the random vector at every α ≤ 0.54
@@ -184,7 +184,7 @@ Prompts are stored raw. `prepare_data.render(tokenizer, instruction)` applies Hu
 
 ## Analysis
 
-`recurrent_steering/selectivity.py` implements proposal §4.5, and `tests/test_selectivity.py` tests it on synthetic curves with known answers.
+`recurrent_steering/selectivity.py` implements full draft §4.5, and `tests/test_selectivity.py` tests it on synthetic curves with known answers.
 
 - **Inputs.** Paired per-item differences (steered minus unsteered, same depth and seed), averaged over seeds: ΔB per prompt and ΔC per passage. A depth's reference sweep is a `Reference(alphas, delta_b[n_alpha, n_prompts], delta_c[n_alpha, n_passages])`.
 - **Calibration.** The mean ΔB(α) and ΔC(α) are made monotone by isotonic regression, then interpolated piecewise-linearly in **log Δ against log α**. That is exact for any power law. Plain interpolation in Δ would not be: with ΔB roughly ∝ α and ΔC roughly ∝ α², a run that is merely a shrunken reference vector between grid points would get S ≠ 1, the very artifact S exists to avoid. Only the positive part of each curve is used.
@@ -196,10 +196,10 @@ Prompts are stored raw. `prepare_data.render(tokenizer, instruction)` applies Hu
 
 | Step | What to build | Reuse from |
 |---|---|---|
-| 1. Setup (done) | Modal image, volume and checkpoint cache; smoke and parity on the real weights; time one forward | `recurrent_steering.smoke`, `verify_upstream` |
+| 1. Setup (done) | Modal image, volume and checkpoint cache; smoke and parity on the real weights; time one forward | removed after passing; commit `e70ee3a` |
 | 2. Data (done) | Frozen splits in `data/`, built by `prepare_data.py` (see Data below) | — |
 | 3. Pilot (done: refusal failed, sentiment passes) | Extract v̂_t and ‖s_t‖_avg at r = 64; pick the ΔB token sets; reference α sweep at r = 32 for refusal (fallback: sentiment); noise floor; cross-iteration cosines | — |
-| 4. Grid | 191 configurations × 2 seeds (proposal §4.4, with 12 reference α values) | `BoundaryIntervention.reference / one_shot / persistent`, `positions="all"`, `boundary_scale` |
+| 4. Grid | 191 configurations × 2 seeds (full draft §4.4, with 12 reference α values) | `BoundaryIntervention.reference / one_shot / persistent`, `scale` |
 | 5. Analysis | S, intervals and decision rules done in `recurrent_steering/selectivity.py`; figures still to do | — |
 
 ## Still open

@@ -117,8 +117,8 @@ def run(model, tokenizer, data: Path, vectors_path: Path, out: Path, part: int, 
     vectors = load_file(vectors_path)
     learned = vectors["v_unit"].to(device)
     random = random_units(model.config.n_embd, learned.shape[0], PILOT["random_direction_seed"]).to(device)
-    scale = vectors["state_norm"].to(device)
-    ref = lambda d, a: BI.reference(depth, d, a, positions="all", boundary_scale=scale)
+    scale = float(vectors["state_norm"][1:].mean())  # states at k >= 1 all have this norm (RMSNorm)
+    ref = lambda d, a: BI.reference(depth, d, a, scale=scale)
 
     harmless = [r["instruction"] for r in read_jsonl(data / "behavior_eval.jsonl")]
     harmful = [r["instruction"] for r in read_jsonl(data / "harmful_heldout.jsonl")]

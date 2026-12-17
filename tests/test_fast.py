@@ -18,7 +18,6 @@ class SplitForwardTests(unittest.TestCase):
         )).eval()
         self.ids = torch.tensor([[1, 5, 7, 9, 3], [1, 4, 4, 2, 8]])
         self.v = torch.nn.functional.normalize(torch.randn(7, 16), dim=1)  # per-boundary directions
-        self.scale = torch.linspace(1, 2, 7)
 
     @torch.inference_mode()
     def full(self, steps, control):
@@ -27,9 +26,9 @@ class SplitForwardTests(unittest.TestCase):
 
     def test_matches_full_forward(self):
         p = prefix(self.model, self.ids, 11, keep=(0, 2, 6))
-        kw = dict(positions="all", boundary_scale=self.scale)
+        kw = dict(scale=1.7)
         cases = [
-            (0, BI(0, positions="all")),                              # unsteered
+            (0, BI(0)),                                               # unsteered
             (6, BI.reference(6, self.v, 0.3, **kw)),
             (2, BI.one_shot(6, 4, self.v, 0.3, **kw)),
             (0, BI.persistent(6, self.v, 0.3, **kw)),
@@ -43,9 +42,7 @@ class SplitForwardTests(unittest.TestCase):
     def test_rejects_interventions_before_the_cache(self):
         p = prefix(self.model, self.ids, 11, keep=(4,))
         with self.assertRaisesRegex(ValueError, "precedes"):
-            resume(self.model, p, 4, 6, BI.persistent(6, self.v, 0.3, positions="all"))
-        with self.assertRaisesRegex(ValueError, "positions='all'"):
-            resume(self.model, p, 4, 6, BI.reference(6, self.v, 0.3))
+            resume(self.model, p, 4, 6, BI.persistent(6, self.v, 0.3))
 
 
 if __name__ == "__main__":

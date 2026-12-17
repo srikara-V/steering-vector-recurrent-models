@@ -1,7 +1,7 @@
 """Selectivity on synthetic curves where the right answer is known.
 
 The reference vector at strength α gives per-item effects ΔB_i = b_i·α and
-ΔC_i = c_i·α² (behavior roughly linear, damage roughly quadratic, proposal §3.2).
+ΔC_i = c_i·α² (behavior roughly linear, damage roughly quadratic, full draft §3.2).
 A run equivalent to a reference vector of strength α' must give S = 1; a run
 that steers like α = 4 but damages like α = 2 must give S = 2.
 """

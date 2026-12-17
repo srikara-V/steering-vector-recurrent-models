@@ -14,7 +14,7 @@ from typing import Union, Optional, Any, Tuple, Callable, List
 from functools import cache, cached_property
 
 from .raven_config_minimal import RavenConfig
-from ..intervention import BoundaryIntervention, last_positions
+from ..intervention import BoundaryIntervention
 from transformers.cache_utils import Cache, DynamicCache, StaticCache
 
 ###################### Huggingface Glue code I ##################################################################
@@ -658,14 +658,10 @@ class RavenForCausalLM(RavenPreTrainedModel, GenerationMixin):
         boundary_intervention: Optional[BoundaryIntervention] = None,
         **kwargs,
     ) -> CausalLMOutputRecurrentLatents:
-        boundary_positions = None
         if boundary_intervention is not None:
             boundary_intervention.validate(num_steps, self.config.n_embd)
             if input_states is not None or self.config.test_time_noise != 0:
                 raise ValueError("Boundary experiments require native initialization and no extra noise")
-            has_past = past_key_values is not None and past_key_values.get_seq_length() > 0
-            pad_id = None if has_past else self.config.pad_token_id
-            boundary_positions = last_positions(input_ids, pad_id)
         # Support multiple position formats:
         if position_ids is None and cache_position is None:
             freqs_cis = self.freqs_cis[:, : input_ids.shape[1]]
@@ -701,7 +697,6 @@ class RavenForCausalLM(RavenPreTrainedModel, GenerationMixin):
             num_steps,
             init_scale,
             boundary_intervention,
-            boundary_positions,
         )
         latent_states = x.clone().detach()
 
@@ -747,7 +742,6 @@ class RavenForCausalLM(RavenPreTrainedModel, GenerationMixin):
         num_steps: Optional[torch.Tensor] = None,
         init_scale: float = 1.0,
         boundary_intervention: Optional[BoundaryIntervention] = None,
-        boundary_positions: Optional[Tensor] = None,
     ):
         x = xk = self.initialize_state(input_embeds, scale=init_scale) if input_states is None else input_states.clone()
         if num_steps is None:
@@ -764,7 +758,7 @@ class RavenForCausalLM(RavenPreTrainedModel, GenerationMixin):
             # and all parameters are always used
             for no_grad_step in range(num_steps_no_grad):
                 if boundary_intervention is not None:
-                    x = boundary_intervention.apply(no_grad_step, x, boundary_positions)
+                    x = boundary_intervention.apply(no_grad_step, x)
                 xk = x
                 x, block_idx = self.core_block_forward(
                     xk, input_embeds, freqs_cis, mask, past_key_values, block_idx, no_grad_step
@@ -776,7 +770,7 @@ class RavenForCausalLM(RavenPreTrainedModel, GenerationMixin):
                 xk, input_embeds, freqs_cis, mask, past_key_values, block_idx, num_steps_no_grad + grad_step
             )
         if boundary_intervention is not None:
-            x = boundary_intervention.apply(num_steps_no_grad, x, boundary_positions)
+            x = boundary_intervention.apply(num_steps_no_grad, x)
         return self.transformer.ln_f(x), num_steps_no_grad, num_steps_with_grad, xk.detach(), block_idx  # type: ignore # types broken in 2.6+
 
     def core_block_forward(

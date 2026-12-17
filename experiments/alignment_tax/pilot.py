@@ -1,4 +1,4 @@
-"""Week-1 pilot (proposal §6): run on a GPU through modal_app.py::pilot.
+"""Week-1 pilot (full draft §6): run on a GPU through modal_app.py::pilot.
 
 1. Extraction at r = 64 on data/extraction.jsonl: per-boundary difference-of-means
    vectors v_t (positive minus negative side, e.g. harmful minus harmless, last prompt token), unit vectors, the mean
@@ -220,7 +220,7 @@ def sweep(model, tokenizer, data: Path, vectors: dict, candidates: list[int], cf
     device, width = model.device, model.config.n_embd
     learned = vectors["v_unit"].to(device)
     random = random_units(width, learned.shape[0], cfg["random_direction_seed"]).to(device)
-    scale = vectors["state_norm"].to(device)
+    scale = float(vectors["state_norm"][1:].mean())  # states at k >= 1 all have this norm (RMSNorm)
     cand = torch.tensor(candidates, device=device)
     prompts = [encode_row(tokenizer, r, cfg) for r in read_jsonl(behavior_data(data, cfg) / "behavior_eval.jsonl")]
     bos = model.config.bos_token_id
@@ -228,7 +228,7 @@ def sweep(model, tokenizer, data: Path, vectors: dict, candidates: list[int], cf
     preview_n = cfg["preview_passages"]
 
     def ref(direction, alpha):
-        return BI.reference(depth, direction, alpha, positions="all", boundary_scale=scale)
+        return BI.reference(depth, direction, alpha, scale=scale)
 
     out = {k: [] for k in ("b_base", "b_learned", "b_random", "c_base", "c_learned", "c_random")}
     for seed in seeds:
@@ -260,8 +260,8 @@ def sweep(model, tokenizer, data: Path, vectors: dict, candidates: list[int], cf
 
     def control(mode, n, a):
         if mode == "persistent":
-            return 0, BI.persistent(depth, learned, a, positions="all", boundary_scale=scale)
-        return depth - n, BI.one_shot(depth, n, learned, a, positions="all", boundary_scale=scale)
+            return 0, BI.persistent(depth, learned, a, scale=scale)
+        return depth - n, BI.one_shot(depth, n, learned, a, scale=scale)
 
     pb = {m: [] for m in modes}
     for i, ids, last in prompt_batches(model, prompts, cfg["prompt_batch"]):

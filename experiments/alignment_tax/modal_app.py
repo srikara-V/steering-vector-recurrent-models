@@ -1,10 +1,6 @@
 """Modal entry points for the alignment-tax study.
 
-Run from the repository root:
-
-    modal run experiments/alignment_tax/modal_app.py::main
-
-`main` runs `setup` and prints its results. The week-1 pilot:
+Run from the repository root. The week-1 pilot:
 
     modal run experiments/alignment_tax/modal_app.py::run_pilot --run-name pilot-v1
     modal run experiments/alignment_tax/modal_app.py::run_pilot --run-name sentiment-pilot-v1 --behavior sentiment
@@ -13,9 +9,9 @@ Run from the repository root:
 
     modal run experiments/alignment_tax/modal_app.py::run_validate --run-name validate-v1
 
-`setup` caches the checkpoint on the volume, runs the smoke test and the upstream
-parity check on the real weights, and runs the week-1 checks in setup_checks.py.
-Results are written to the volume under results/setup/ and printed.
+The week-1 setup checks (smoke test, exact parity with the upstream checkpoint
+code, depth independence, timing) ran from this file's `setup` function. They
+were removed after passing; see commit e70ee3a and the study README.
 """
 
 from pathlib import Path
@@ -39,33 +35,11 @@ image = (
     .env({"HF_HOME": str(VOL / "hf"), "PYTHONPATH": "/root/project"})
     .add_local_dir(ROOT / "recurrent_steering", "/root/project/recurrent_steering",
                    ignore=["**/__pycache__/**"])
-    .add_local_file(HERE / "setup_checks.py", "/root/project/setup_checks.py")
     .add_local_file(HERE / "pilot.py", "/root/project/pilot.py")
     .add_local_file(HERE / "validate.py", "/root/project/validate.py")
     .add_local_dir(HERE / "data", "/root/project/data")
 )
 app = modal.App("huginn-alignment-tax", image=image)
-
-
-@app.function(gpu="L4", timeout=3600, volumes={str(VOL): volume})
-def setup() -> dict:
-    import json
-
-    from recurrent_steering.model import load_model
-    from recurrent_steering.smoke import smoke
-    from recurrent_steering.verify_upstream import run as verify_upstream
-    import setup_checks
-
-    out = VOL / "results/setup"
-    model, tokenizer = load_model("cuda:0", "bfloat16")
-    volume.commit()  # keep the downloaded checkpoint even if a later step fails
-    smoke(model, tokenizer, out / "smoke.json", max_tokens=3)
-    checks = setup_checks.run(model, tokenizer)
-    (out / "checks.json").write_text(json.dumps(checks, indent=2) + "\n")
-    del model
-    verify_upstream("cuda:0", "bfloat16", out / "upstream-parity.json")
-    volume.commit()
-    return {name: json.loads((out / name).read_text()) for name in ("smoke.json", "checks.json", "upstream-parity.json")}
 
 
 @app.function(gpu="L4", timeout=3 * 3600, volumes={str(VOL): volume})
@@ -119,9 +93,3 @@ def run_pilot(run_name: str = "pilot-v1", behavior: str = "refusal"):
 
     print(json.dumps(pilot.remote(run_name, behavior), indent=2))
 
-
-@app.local_entrypoint()
-def main():
-    import json
-
-    print(json.dumps(setup.remote(), indent=2))
