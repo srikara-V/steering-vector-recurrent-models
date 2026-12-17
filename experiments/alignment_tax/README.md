@@ -556,6 +556,30 @@ From n = 3 on the passage shift is near 0 and the ratio is unstable (reported in
 
 Cost: each batch needs the unsteered prefix to r = 32 and eight readouts: about 0.25 L4-hours with model loading, about 10 minutes of wall clock.
 
+#### Result (`meandelta-v1`): context dependence. A constant vector equal to the mean loop effect does worse than the learned vector itself
+
+About 0.12 L4-hours (ten parts of 35–53 s plus model loading; estimate 0.25). Reports: `results/meandelta-v1/report.json` (frozen score) and `report-positive_only.json` (exploratory).
+
+**Check: exact.** The three learned reference runs equal `grid-v1` stage 1 (maximum difference 0 on ΔB and ΔC).
+
+**Frozen score** (S, G with 95% paired-bootstrap CIs; persistent r = 32, α = 0.2: S = 1.07 (1.04–1.10), G = 1.07 (1.04–1.09)):
+
+| c | 0.5 | 0.75 | 1 | 1.25 | 1.5 |
+|---|---|---|---|---|---|
+| α along δ̄/‖δ̄‖ | 0.174 | 0.261 | 0.348 | 0.435 | 0.522 |
+| ΔB | 1.09 | 1.64 | 2.17 | 2.69 | 3.18 |
+| S | 0.81 (0.79–0.82) | 0.81 (0.80–0.82) | 0.81 (0.80–0.82) | 0.81 (0.80–0.81) | 0.80 (0.80–0.81) |
+| G | 0.81 (0.79–0.82) | 0.81 (0.80–0.82) | 0.82 (0.81–0.82) | 0.82 (0.81–0.82) | 0.82 (0.82–0.83) |
+| log G(persistent) − log G(c · δ̄) | 0.28 (0.25–0.31) | 0.27 (0.25–0.30) | 0.27 (0.24–0.29) | 0.26 (0.24–0.29) | 0.26 (0.23–0.28) |
+
+**Reading by the frozen rule: context dependence.** At no c do the plain vector's S and G CIs overlap the persistent run's; the paired difference is about +0.27 in log G (persistent about 30% more selective) at every c, all CIs well above 0. At c = 1.5 the plain vector moves sentiment as far as the persistent run (ΔB 3.18 against 3.62) but costs 39% more damage (ΔC 0.205 against 0.147).
+
+The plain δ̄ is not only worse than persistent steering, it is worse than a plain push along v̂_32 (S = 1 by construction) at every size. δ̄'s 0.148 orthogonal part (the loop's leftover, section 1 of WP3a) costs damage and buys no behavior when added as a constant. Inside the loop, the same leftover arises from the state it acts on and costs much less. So the persistent run's S > 1 is not reshaping into a better fixed direction: what the loop does to the vector depends on the state, which a constant shift cannot copy. This agrees with WP3a's position-dependent ratio.
+
+**Exploratory, positive-only score.** Persistent G = 1.63 (1.54–1.72). The plain vector's G grows with c (0.81, 0.90, 1.06, 1.21, 1.31) but stays below at every c; the paired difference in log G shrinks from 0.69 (0.65–0.75) at c = 0.5 to 0.21 (0.18–0.25) at c = 1.5. Same direction, so the context-dependence reading does not depend on the score. (S is undefined at most c here, because the positive-only reference curve is not monotone; see WP0a.)
+
+**Exploratory, against the window.** The window k = 3 at α = 0.2 (WP2) has S = 1.16 (1.14–1.19), also far above the plain δ̄ (0.81). No new run; this is a comparison of reported numbers, not a paired test.
+
 ## Data
 
 `python experiments/alignment_tax/prepare_data.py` builds `data/` deterministically (seed 20261216); a rebuild reproduces the file hashes in `data/manifest.json`. The splits are frozen: do not re-draw them after seeing results.

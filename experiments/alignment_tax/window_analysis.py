@@ -134,6 +134,8 @@ def reproduction(g1: dict, gw: dict, calibration_run: Path) -> dict:
         return out
     index2 = {c: i for i, c in enumerate(g2["conditions"])}
     pers = [(i, index2[c]) for i, c in enumerate(gw["conditions"]) if c.mode == "persistent" and c in index2]
+    if not pers:
+        return out
     out["persistent_vs_stage2"] = dict(
         runs=len(pers),
         b=float(max(np.abs(gw["b"][:, i] - g2["b"][:, j]).max() for i, j in pers)),

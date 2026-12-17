@@ -1,0 +1,279 @@
+{
+  "persistent": {
+    "mode": "persistent",
+    "depth": 32,
+    "vector": "learned",
+    "alpha": 0.2,
+    "n": 0,
+    "k": 0,
+    "mean_delta_b": 3.615513801574707,
+    "mean_delta_c": 0.1474144607782364,
+    "alpha_b": 0.4075026468568237,
+    "alpha_c": 0.3797003824389584,
+    "s": 1.0732215865553807,
+    "g": 1.0647913936348727,
+    "s_ci": [
+      1.0439552546746975,
+      1.103973282800344
+    ],
+    "g_ci": [
+      1.0389841521048861,
+      1.091635331306398
+    ]
+  },
+  "meandelta": {
+    "0.5": {
+      "mode": "reference",
+      "depth": 32,
+      "vector": "meandelta",
+      "alpha": 0.173964,
+      "n": 0,
+      "k": 0,
+      "mean_delta_b": 1.0937683582305908,
+      "mean_delta_c": 0.022007722407579422,
+      "alpha_b": 0.11751228721537411,
+      "alpha_c": 0.14603514761884137,
+      "s": 0.8046849620208331,
+      "g": 0.8059687672528336,
+      "c": 0.5,
+      "s_ci": [
+        0.7902554551137558,
+        0.818333057614814
+      ],
+      "g_ci": [
+        0.7917036866853839,
+        0.8195637016068812
+      ],
+      "s_ci_overlaps_persistent": false,
+      "g_ci_overlaps_persistent": false,
+      "persistent_minus_plain": {
+        "s": {
+          "log_difference": 0.2879693832517449,
+          "low": 0.2587383355448627,
+          "high": 0.3185206914333985,
+          "defined_draws": 1.0,
+          "persistent_better": true,
+          "plain_better": false
+        },
+        "g": {
+          "log_difference": 0.2784891929872021,
+          "low": 0.2514700380854329,
+          "high": 0.30604756286716894,
+          "defined_draws": 1.0,
+          "persistent_better": true,
+          "plain_better": false
+        }
+      }
+    },
+    "0.75": {
+      "mode": "reference",
+      "depth": 32,
+      "vector": "meandelta",
+      "alpha": 0.260946,
+      "n": 0,
+      "k": 0,
+      "mean_delta_b": 1.6360998153686523,
+      "mean_delta_c": 0.04687380790710449,
+      "alpha_b": 0.17655486578359983,
+      "alpha_c": 0.21862970538111118,
+      "s": 0.8075520454818009,
+      "g": 0.8111946151867485,
+      "c": 0.75,
+      "s_ci": [
+        0.7982629566267004,
+        0.8169051001933343
+      ],
+      "g_ci": [
+        0.8018516881112365,
+        0.8201977709146555
+      ],
+      "s_ci_overlaps_persistent": false,
+      "g_ci_overlaps_persistent": false,
+      "persistent_minus_plain": {
+        "s": {
+          "log_difference": 0.2844127269165261,
+          "low": 0.25651130169304076,
+          "high": 0.3128396445382063,
+          "defined_draws": 1.0,
+          "persistent_better": true,
+          "plain_better": false
+        },
+        "g": {
+          "log_difference": 0.2720261897048701,
+          "low": 0.24666591562486898,
+          "high": 0.29766164802323924,
+          "defined_draws": 1.0,
+          "persistent_better": true,
+          "plain_better": false
+        }
+      }
+    },
+    "1.0": {
+      "mode": "reference",
+      "depth": 32,
+      "vector": "meandelta",
+      "alpha": 0.347928,
+      "n": 0,
+      "k": 0,
+      "mean_delta_b": 2.168882369995117,
+      "mean_delta_c": 0.08371764421463013,
+      "alpha_b": 0.23551631994048663,
+      "alpha_c": 0.2911640403278165,
+      "s": 0.8088784579143871,
+      "g": 0.8171944889265533,
+      "c": 1.0,
+      "s_ci": [
+        0.8021373556051513,
+        0.8157009367598991
+      ],
+      "g_ci": [
+        0.8106388584191796,
+        0.8238064313985525
+      ],
+      "s_ci_overlaps_persistent": false,
+      "g_ci_overlaps_persistent": false,
+      "persistent_minus_plain": {
+        "s": {
+          "log_difference": 0.28277156420954397,
+          "low": 0.2554217805023896,
+          "high": 0.3107648324464294,
+          "defined_draws": 1.0,
+          "persistent_better": true,
+          "plain_better": false
+        },
+        "g": {
+          "log_difference": 0.26465706536468636,
+          "low": 0.24021904233837976,
+          "high": 0.2887736210584899,
+          "defined_draws": 1.0,
+          "persistent_better": true,
+          "plain_better": false
+        }
+      }
+    },
+    "1.25": {
+      "mode": "reference",
+      "depth": 32,
+      "vector": "meandelta",
+      "alpha": 0.43491,
+      "n": 0,
+      "k": 0,
+      "mean_delta_b": 2.6863036155700684,
+      "mean_delta_c": 0.13534967601299286,
+      "alpha_b": 0.2948818116333617,
+      "alpha_c": 0.3655356623225073,
+      "s": 0.8067114703932536,
+      "g": 0.8183107649459503,
+      "c": 1.25,
+      "s_ci": [
+        0.8016301315502691,
+        0.8118732478685173
+      ],
+      "g_ci": [
+        0.8134653713597794,
+        0.8231542816420196
+      ],
+      "s_ci_overlaps_persistent": false,
+      "g_ci_overlaps_persistent": false,
+      "persistent_minus_plain": {
+        "s": {
+          "log_difference": 0.28545416179534716,
+          "low": 0.25825221066923687,
+          "high": 0.31240058872284965,
+          "defined_draws": 1.0,
+          "persistent_better": true,
+          "plain_better": false
+        },
+        "g": {
+          "log_difference": 0.2632920117335955,
+          "low": 0.2391069121868271,
+          "high": 0.2876193774383142,
+          "defined_draws": 1.0,
+          "persistent_better": true,
+          "plain_better": false
+        }
+      }
+    },
+    "1.5": {
+      "mode": "reference",
+      "depth": 32,
+      "vector": "meandelta",
+      "alpha": 0.521892,
+      "n": 0,
+      "k": 0,
+      "mean_delta_b": 3.1831512451171875,
+      "mean_delta_c": 0.20534278452396393,
+      "alpha_b": 0.3530770640694831,
+      "alpha_c": 0.44007890718045917,
+      "s": 0.8023039920990804,
+      "g": 0.8222701189955646,
+      "c": 1.5,
+      "s_ci": [
+        0.7977242507578736,
+        0.8068619756677796
+      ],
+      "g_ci": [
+        0.8180767830769756,
+        0.8264592901474355
+      ],
+      "s_ci_overlaps_persistent": false,
+      "g_ci_overlaps_persistent": false,
+      "persistent_minus_plain": {
+        "s": {
+          "log_difference": 0.29093265397979523,
+          "low": 0.2638570605207096,
+          "high": 0.3179176045966504,
+          "defined_draws": 1.0,
+          "persistent_better": true,
+          "plain_better": false
+        },
+        "g": {
+          "log_difference": 0.258465231444505,
+          "low": 0.23405286168513267,
+          "high": 0.28265226314039615,
+          "defined_draws": 1.0,
+          "persistent_better": true,
+          "plain_better": false
+        }
+      }
+    }
+  },
+  "reading": {
+    "c_where_plain_reaches_persistent_s_and_g": [],
+    "c_where_persistent_g_beats_plain_paired": [
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5
+    ],
+    "reshaping": false,
+    "context_dependence": true
+  },
+  "checks": {
+    "reference_vs_stage1": {
+      "b": 0.0,
+      "c": 0.0
+    },
+    "seconds": 441.3
+  },
+  "draws": 2000,
+  "token_sets": {
+    "positive": [
+      11065,
+      25072,
+      15519,
+      4656,
+      23355,
+      24571
+    ],
+    "negative": [
+      33857,
+      55890,
+      2602,
+      26283,
+      18172,
+      37405
+    ]
+  }
+}

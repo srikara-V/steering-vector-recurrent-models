@@ -1,0 +1,257 @@
+{
+  "persistent": {
+    "mode": "persistent",
+    "depth": 32,
+    "vector": "learned",
+    "alpha": 0.2,
+    "n": 0,
+    "k": 0,
+    "mean_delta_b": 0.8559135201573372,
+    "mean_delta_c": 0.1474144607782364,
+    "alpha_b": null,
+    "alpha_c": 0.3797003824389584,
+    "s": null,
+    "g": 1.624994345865275,
+    "s_ci": null,
+    "g_ci": [
+      1.5435430733870785,
+      1.7179001194665142
+    ]
+  },
+  "meandelta": {
+    "0.5": {
+      "mode": "reference",
+      "depth": 32,
+      "vector": "meandelta",
+      "alpha": 0.173964,
+      "n": 0,
+      "k": 0,
+      "mean_delta_b": 0.337283134162426,
+      "mean_delta_c": 0.022007722407579422,
+      "alpha_b": 0.11047807067420627,
+      "alpha_c": 0.14603514761884137,
+      "s": 0.756516992488406,
+      "g": 0.8115003865332063,
+      "c": 0.5,
+      "s_ci": [
+        0.737563965754598,
+        0.7744316795870688
+      ],
+      "g_ci": [
+        0.7967792709767063,
+        0.8259516160713729
+      ],
+      "s_ci_overlaps_persistent": null,
+      "g_ci_overlaps_persistent": false,
+      "persistent_minus_plain": {
+        "s": {
+          "log_difference": null,
+          "low": null,
+          "high": null,
+          "defined_draws": 0.0,
+          "persistent_better": false,
+          "plain_better": false
+        },
+        "g": {
+          "log_difference": 0.6943747520163126,
+          "low": 0.6450669861977144,
+          "high": 0.7492045854377393,
+          "defined_draws": 1.0,
+          "persistent_better": true,
+          "plain_better": false
+        }
+      }
+    },
+    "0.75": {
+      "mode": "reference",
+      "depth": 32,
+      "vector": "meandelta",
+      "alpha": 0.260946,
+      "n": 0,
+      "k": 0,
+      "mean_delta_b": 0.45976867884397504,
+      "mean_delta_c": 0.04687380790710449,
+      "alpha_b": null,
+      "alpha_c": 0.21862970538111118,
+      "s": null,
+      "g": 0.8996996460154293,
+      "c": 0.75,
+      "s_ci": null,
+      "g_ci": [
+        0.8621468547826937,
+        0.9411540360296881
+      ],
+      "s_ci_overlaps_persistent": null,
+      "g_ci_overlaps_persistent": false,
+      "persistent_minus_plain": {
+        "s": {
+          "log_difference": null,
+          "low": null,
+          "high": null,
+          "defined_draws": 0.0,
+          "persistent_better": false,
+          "plain_better": false
+        },
+        "g": {
+          "log_difference": 0.5911986343146045,
+          "low": 0.5579100263018342,
+          "high": 0.6250544627163301,
+          "defined_draws": 1.0,
+          "persistent_better": true,
+          "plain_better": false
+        }
+      }
+    },
+    "1.0": {
+      "mode": "reference",
+      "depth": 32,
+      "vector": "meandelta",
+      "alpha": 0.347928,
+      "n": 0,
+      "k": 0,
+      "mean_delta_b": 0.5587416672706604,
+      "mean_delta_c": 0.08371764421463013,
+      "alpha_b": null,
+      "alpha_c": 0.2911640403278165,
+      "s": null,
+      "g": 1.0607988175572418,
+      "c": 1.0,
+      "s_ci": null,
+      "g_ci": [
+        1.0120132352858824,
+        1.1159767048114844
+      ],
+      "s_ci_overlaps_persistent": null,
+      "g_ci_overlaps_persistent": false,
+      "persistent_minus_plain": {
+        "s": {
+          "log_difference": null,
+          "low": null,
+          "high": null,
+          "defined_draws": 0.0,
+          "persistent_better": false,
+          "plain_better": false
+        },
+        "g": {
+          "log_difference": 0.42648211053005963,
+          "low": 0.39178099000995936,
+          "high": 0.460605786637171,
+          "defined_draws": 1.0,
+          "persistent_better": true,
+          "plain_better": false
+        }
+      }
+    },
+    "1.25": {
+      "mode": "reference",
+      "depth": 32,
+      "vector": "meandelta",
+      "alpha": 0.43491,
+      "n": 0,
+      "k": 0,
+      "mean_delta_b": 0.6345276165008545,
+      "mean_delta_c": 0.13534967601299286,
+      "alpha_b": null,
+      "alpha_c": 0.3655356623225073,
+      "s": null,
+      "g": 1.2046822077535553,
+      "c": 1.25,
+      "s_ci": null,
+      "g_ci": [
+        1.1531580901886915,
+        1.2628815728133482
+      ],
+      "s_ci_overlaps_persistent": null,
+      "g_ci_overlaps_persistent": false,
+      "persistent_minus_plain": {
+        "s": {
+          "log_difference": null,
+          "low": null,
+          "high": null,
+          "defined_draws": 0.0,
+          "persistent_better": false,
+          "plain_better": false
+        },
+        "g": {
+          "log_difference": 0.2992885321532003,
+          "low": 0.2668478925455803,
+          "high": 0.3312681987240268,
+          "defined_draws": 1.0,
+          "persistent_better": true,
+          "plain_better": false
+        }
+      }
+    },
+    "1.5": {
+      "mode": "reference",
+      "depth": 32,
+      "vector": "meandelta",
+      "alpha": 0.521892,
+      "n": 0,
+      "k": 0,
+      "mean_delta_b": 0.6914669221639633,
+      "mean_delta_c": 0.20534278452396393,
+      "alpha_b": null,
+      "alpha_c": 0.44007890718045917,
+      "s": null,
+      "g": 1.3127843087030038,
+      "c": 1.5,
+      "s_ci": null,
+      "g_ci": [
+        1.26003177155722,
+        1.3731739896486275
+      ],
+      "s_ci_overlaps_persistent": null,
+      "g_ci_overlaps_persistent": false,
+      "persistent_minus_plain": {
+        "s": {
+          "log_difference": null,
+          "low": null,
+          "high": null,
+          "defined_draws": 0.0,
+          "persistent_better": false,
+          "plain_better": false
+        },
+        "g": {
+          "log_difference": 0.21335402812770476,
+          "low": 0.18139465167612356,
+          "high": 0.24529989873683947,
+          "defined_draws": 1.0,
+          "persistent_better": true,
+          "plain_better": false
+        }
+      }
+    }
+  },
+  "reading": {
+    "c_where_plain_reaches_persistent_s_and_g": [],
+    "c_where_persistent_g_beats_plain_paired": [
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5
+    ],
+    "reshaping": false,
+    "context_dependence": true
+  },
+  "checks": {
+    "reference_vs_stage1": {
+      "b": 0.0,
+      "c": 0.0
+    },
+    "seconds": 441.3
+  },
+  "draws": 2000,
+  "token_sets": {
+    "positive": [
+      11065,
+      25072,
+      15519,
+      4656,
+      23355,
+      24571
+    ],
+    "negative": []
+  }
+}
