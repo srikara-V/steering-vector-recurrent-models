@@ -29,7 +29,7 @@ def metadata(model):
         "upstream_revision": REPO_REVISION, "python": platform.python_version(),
         "torch": torch.__version__, "transformers": transformers.__version__,
         "dtype": str(model.dtype), "device": str(model.device),
-        "position_policy": "last non-padding prompt token; current decode token",
+        "position_policy": "every position of the current input",
         "boundary": "before shared recurrence at j=0, after j applications otherwise; before ln_f",
         "cache": "HuginnDynamicCache/full for generation; none for prompt scores and traces",
     }

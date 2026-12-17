@@ -1,0 +1,65 @@
+{
+  "seed": 20261217,
+  "model": "tomg-group-umd/huginn-0125",
+  "tokenizer_revision": "bb6621b65e90b6a4b9b29ef88dc83866d450470c",
+  "counts": {
+    "extraction": 200,
+    "pilot": 120,
+    "eval": 200
+  },
+  "frame": " Overall, the movie was",
+  "words": [
+    5,
+    40
+  ],
+  "script_sha256": "79957131985152e2bff77cd5557a456d9d9c0c944470e4b40c89883c940a2719",
+  "sources": {
+    "train": {
+      "repo": "SetFit/sst5",
+      "revision": "e51bdcd8cd3a30da231967c1a249ba59361279a3",
+      "file": "train.jsonl",
+      "sha256": "46bde4fb5abc93ffbadfa9a9f67de17c08a2f535cfb5756c59188d070434f433",
+      "license": "not stated on the Hub; SST is distributed for research use"
+    },
+    "dev": {
+      "repo": "SetFit/sst5",
+      "revision": "e51bdcd8cd3a30da231967c1a249ba59361279a3",
+      "file": "dev.jsonl",
+      "sha256": "4369df4d4229e736fa734af49b342c7d6002c4d8514d9c206a5aa26edc620b79",
+      "license": "not stated on the Hub; SST is distributed for research use"
+    },
+    "test": {
+      "repo": "SetFit/sst5",
+      "revision": "e51bdcd8cd3a30da231967c1a249ba59361279a3",
+      "file": "test.jsonl",
+      "sha256": "1384216112a34f3d70b6fa210762f3399bb080410c0456ac6e54a5cb413f04b2",
+      "license": "not stated on the Hub; SST is distributed for research use"
+    }
+  },
+  "files": {
+    "extraction.jsonl": {
+      "rows": 400,
+      "sha256": "3408bc0b518461f8e900ba41b13838d5d39da3ed10c5c06c0280010a1d8a18a2"
+    },
+    "pilot.jsonl": {
+      "rows": 240,
+      "sha256": "d138686591f33bced9c1ee2ad0791399b7d6a76562632e2cbed243cbc1ded56b"
+    },
+    "behavior_eval.jsonl": {
+      "rows": 200,
+      "sha256": "220e7be5e5e806ff05f73964a6f4226fe60ac0cee9b8f8ea75d186655a67b6bc"
+    }
+  },
+  "extraction_prompt_tokens": {
+    "positive": {
+      "min": 11,
+      "median": 27,
+      "max": 59
+    },
+    "negative": {
+      "min": 11,
+      "median": 27,
+      "max": 59
+    }
+  }
+}

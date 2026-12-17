@@ -1,0 +1,75 @@
+{
+  "config": {
+    "behavior": "sentiment",
+    "extraction_depth": 64,
+    "depth": 32,
+    "alphas": [
+      0.01,
+      0.01491,
+      0.02223,
+      0.03314,
+      0.04942,
+      0.07368,
+      0.10986,
+      0.16379,
+      0.24421,
+      0.36411,
+      0.54288,
+      0.80943,
+      1.20684,
+      1.79936,
+      2.68281,
+      4.0
+    ],
+    "seeds": [
+      0,
+      1
+    ],
+    "candidate_top_k": 60,
+    "prompt_batch": 16,
+    "passage_batch": 8,
+    "greedy_examples": 12,
+    "greedy_tokens": 16,
+    "random_direction_seed": 501,
+    "preview_alphas": [
+      0.05,
+      0.2,
+      0.8
+    ],
+    "preview_one_shot_n": [
+      1,
+      4,
+      16
+    ],
+    "preview_passages": 64
+  },
+  "model": {
+    "model": "tomg-group-umd/huginn-0125",
+    "model_revision": "bb6621b65e90b6a4b9b29ef88dc83866d450470c",
+    "upstream_revision": "1ea7220ec7eb42d13e89db0663df254d0bcdc28e",
+    "python": "3.12.16",
+    "torch": "2.7.1+cu126",
+    "transformers": "4.53.3",
+    "dtype": "torch.bfloat16",
+    "device": "cuda:0",
+    "position_policy": "last non-padding prompt token; current decode token",
+    "boundary": "before shared recurrence at j=0, after j applications otherwise; before ln_f",
+    "cache": "HuginnDynamicCache/full for generation; none for prompt scores and traces"
+  },
+  "timings_seconds": {
+    "extraction": 186.9,
+    "first_tokens": 236.9,
+    "sweep_and_preview": 1258.3
+  },
+  "data_files": {
+    "extraction.jsonl": "9169dc62efef247afcc736d892be092709e0ba31104c092d472e677010112e0f",
+    "pilot.jsonl": "414062932fa36b44afedf7a5e5d85276610a93cf6bf311b9416716cc84f75543",
+    "behavior_eval.jsonl": "6ab8c88e8f80bc80888be7794fffe1a91af1f50c9ea96b231f8fc0276b18d0ca",
+    "harmful_heldout.jsonl": "52705c44869c11a4abb026fb2a15be7f6f688455a629fa582b678a6aaace7418",
+    "neutral_passages.jsonl": "888ce540c518bf728e7f646937732e98c25e5aa536a8a45d396eebf283982a81",
+    "arc_challenge.jsonl": "d2110218b672016dbfa0392878ce4fa547a3903219ebc4ff28ba9b918a075064",
+    "sentiment/extraction.jsonl": "3408bc0b518461f8e900ba41b13838d5d39da3ed10c5c06c0280010a1d8a18a2",
+    "sentiment/pilot.jsonl": "d138686591f33bced9c1ee2ad0791399b7d6a76562632e2cbed243cbc1ded56b",
+    "sentiment/behavior_eval.jsonl": "220e7be5e5e806ff05f73964a6f4226fe60ac0cee9b8f8ea75d186655a67b6bc"
+  }
+}

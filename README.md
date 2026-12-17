@@ -6,7 +6,7 @@ We use [Huginn-0125](https://huggingface.co/tomg-group-umd/huginn-0125) ([Geipin
 
 ## Design in brief
 
-- **Behavior:** refusal, using a vector from harmful vs. harmless instructions. Sentiment is the fallback if refusal does not respond cleanly in a pilot. The vector is the difference of means (CAA) over about 200 pairs, with **one vector per loop iteration**.
+- **Behavior:** sentiment. Refusal was the first choice, but Huginn barely refuses even harmful requests and failed the week-1 pilot, so the planned fallback is used: a vector from very positive vs. very negative movie reviews (SST-5). The vector is the difference of means (CAA) over 200 pairs, with **one vector per loop iteration**.
 - **Injection modes**, each compared with an unsteered run at the same depth:
 
   | Mode | Where the vector is added | Settings |
@@ -16,7 +16,7 @@ We use [Huginn-0125](https://huggingface.co/tomg-group-umd/huginn-0125) ([Geipin
   | Persistent | after every iteration | r = 4, 8, 16, 32, 64 |
 
 - **Measurements**, all from likelihoods with no generation:
-  - ΔB: shift in log-probability toward refusal at the first response token, on about 200 harmless instructions.
+  - ΔB: shift in log P(positive words) − log P(negative words) at the next token after "Overall, the movie was", on 200 neutral reviews.
   - ΔC: increase in next-token loss on about 200 neutral 256-token passages.
   - ARC-Challenge at r = 32 as a sanity check.
   - A norm-matched random vector as a control.
@@ -27,17 +27,32 @@ We use [Huginn-0125](https://huggingface.co/tomg-group-umd/huginn-0125) ([Geipin
 
   The hypothesis predicts that S > 1 and that S grows with the number of loop iterations.
 
+## Results in brief
+
+Full numbers are in the [study README](experiments/alignment_tax/README.md) and the [paper draft](docs/paper.md).
+
+- **One-shot (H1): rejected.** Each free iteration after a single kick removes about half of the steering effect but only 5–25% of the damage. S falls from 0.81 at n = 1 to 0.05 at n = 4, and the steering is gone by n = 6.
+- **Persistent (H2): S ≈ 1.** The state settles to a fixed point by r = 16 that behaves like a plain vector of twice the strength. S is 0.96 at r = 8 and 1.02–1.05 at r = 16–64. The pre-registered trend test is met (+0.07 in log S, 95% CI +0.03 to +0.10), but only as a step at the depth where the fixed point is reached.
+- **ARC-Challenge at r = 32** falls by 3–4 points at the largest damage in either mode, so the loss increase tracks a real task.
+- **Generated text:** a sentiment classifier on greedy continuations agrees with ΔB (Spearman ρ = 0.86 across seven conditions; P(positive) 0.45 → 0.99), so the pre-registered check passes.
+- **Reading:** extra recurrent depth does not lower the alignment tax. To a good approximation it is equivalent to a different α.
+
 ## Repository layout
 
 ```
 recurrent_steering/        core package
   model.py                 pinned Huginn loader, forward() and generate() at fixed depth
   intervention.py          BoundaryIntervention: reference / one-shot / persistent injection
+  fast.py                  split forward that reuses the unsteered loop across an α sweep
+  selectivity.py           calibration curves, S = α_B / α_C, bootstrap intervals
   _huginn/                 copy of the checkpoint's modeling code, patched to accept an intervention
-  smoke.py                 end-to-end check on the real weights
-  verify_upstream.py       exact-logit parity against the unmodified, hash-verified checkpoint code
 tests/                     unit tests on a tiny random Huginn
-experiments/alignment_tax/ the study itself (in progress)
+experiments/alignment_tax/ the study: decisions, data, Modal app, pilots, main grid (grid.py),
+                           analysis (grid_report.py, grid_analysis.py), ARC check (arc.py),
+                           sentiment generation check (sentiment_check.py)
+docs/proposal.md           proposal (short version)
+docs/proposal_full.md      full draft: method, run grid, analysis rules, risks
+docs/paper.md              paper draft with the results (figures in docs/figures/)
 archive/                   earlier exploratory pilots and what they found
 ```
 
@@ -55,9 +70,17 @@ On a CUDA machine, install the matching `torch==2.7.1` wheel first, for example 
 
 ```sh
 python -m unittest discover -s tests -v                # fast, CPU, no download
-python -m recurrent_steering --device cuda:0 smoke     # or --device mps on Apple Silicon
-python -m recurrent_steering.verify_upstream --device cuda:0
 ```
+
+GPU work runs on [Modal](https://modal.com). Install the client (`pip install modal`), authenticate (`modal setup`), then from the repository root:
+
+```sh
+modal run experiments/alignment_tax/modal_app.py::run_grid --run-name grid-v1 --stage 1
+```
+
+The full sequence of runs and their analysis scripts is in the [study README](experiments/alignment_tax/README.md).
+
+The app uses the volume `huginn-alignment-tax` for the Hugging Face cache and results. The one-time week-1 checks (smoke test, exact parity with the upstream checkpoint code, depth independence, timing) passed and were removed; they are at commit `e70ee3a`.
 
 ## Using the intervention
 
@@ -70,12 +93,13 @@ from recurrent_steering.intervention import BoundaryIntervention as BI
 model, tok = load_model("cuda:0", "bfloat16")
 ids = encode(model, tok, "Explain how vaccines work.")
 
-forward(model, ids, steps=32, seed=0, intervention=BI.reference(32, v_unit, alpha))
-forward(model, ids, steps=32, seed=0, intervention=BI.one_shot(32, 8, v_unit, alpha))
-forward(model, ids, steps=32, seed=0, intervention=BI.persistent(32, v_per_iter, alpha))
+norm = 76.37   # every recurrent state has this length, because each iteration ends with an RMSNorm
+forward(model, ids, steps=32, seed=0, intervention=BI.reference(32, v_hat, alpha, scale=norm))
+forward(model, ids, steps=32, seed=0, intervention=BI.one_shot(32, 8, v_hat, alpha, scale=norm))
+forward(model, ids, steps=32, seed=0, intervention=BI.persistent(32, v_hat, alpha, scale=norm))
 ```
 
-`v_unit` is a unit vector of shape `(5280,)`. `v_per_iter` is a matrix of shape `(r + 1, 5280)` whose row `k` is used at boundary `k`. The change is added at the last prompt position (or at the current token during cached decoding). Use the same `seed` across conditions, because Huginn draws a random initial state.
+`v_hat` holds unit vectors, either one shared `(5280,)` vector or a `(r + 1, 5280)` matrix whose row `k` is used at boundary `k`. The added vector is `alpha * scale * v_hat[k]`, at every token position, so α is the added length divided by the state length. The pilots measure `scale` as the mean unsteered state norm (`state_norm` in `vectors.safetensors`). Use the same `seed` across conditions, because Huginn draws a random initial state.
 
 ## Provenance and license
 

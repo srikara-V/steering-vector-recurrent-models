@@ -1,0 +1,134 @@
+"""The main grid runner (experiments/alignment_tax/grid.py) on a tiny random Huginn.
+
+Every readout must equal the full, uncached forward pass with the same starting
+state, the split into parts must not change any number, and the report must
+reassemble the parts.
+"""
+
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments" / "alignment_tax"))
+
+import grid  # noqa: E402
+import grid_report  # noqa: E402
+from pilot import prompt_batches, seed_for  # noqa: E402
+from recurrent_steering._huginn.raven_config_minimal import RavenConfig  # noqa: E402
+from recurrent_steering._huginn.raven_modeling_minimal import RavenForCausalLM  # noqa: E402
+from recurrent_steering.intervention import BoundaryIntervention as BI  # noqa: E402
+
+TINY = dict(grid.CONFIG, depths=[2, 4, 6], reference_alphas=[0.1, 0.3, 0.9], one_shot_depth=4,
+            one_shot_n=[1, 3], one_shot_alphas=[0.2, 0.5], one_shot_random_alphas=[0.5],
+            persistent_alphas=[0.1, 0.3], persistent_random_alphas=[0.3], prompt_batch=2, passage_batch=2,
+            passage_chunks=2, rule_max_alpha=0.9, rule_random_max_alpha=0.3)
+SCALE, CANDIDATES = 1.7, [3, 5, 7, 9]
+
+
+def tiny_model():
+    torch.manual_seed(0)
+    return RavenForCausalLM(RavenConfig(
+        n_embd=16, n_heads=2, n_layers=6, n_layers_in_prelude=2, n_layers_in_recurrent_block=2,
+        n_layers_in_coda=2, intermediate_size=32, vocab_size=32, block_size=32,
+        pad_token_id=0, bos_token_id=1, eos_token_id=31,
+    )).eval()
+
+
+class GridTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.model = tiny_model()
+        g = torch.Generator().manual_seed(1)
+        cls.items = {
+            "prompts": [[1] + torch.randint(2, 30, (int(n),), generator=g).tolist()
+                        for n in torch.randint(2, 7, (7,), generator=g)],
+            "passages": [[1] + torch.randint(2, 30, (8,), generator=g).tolist() for _ in range(7)],
+        }
+        cls.counts = {k: len(v) for k, v in cls.items.items()}
+        learned = torch.nn.functional.normalize(torch.randn(7, 16, generator=g), dim=1)
+        cls.directions = {"learned": learned, "random": grid.matched_random(learned, 501)}
+
+    def run_stage(self, stage, cfg):
+        out = {}
+        for spec in grid.parts(stage, self.counts, cfg):
+            values, _ = grid.run_part(self.model, self.items, spec, self.directions, SCALE, CANDIDATES, cfg,
+                                      log=lambda s: None)
+            out[spec["name"]] = (spec, values)
+        return out
+
+    def test_real_grid_size(self):
+        self.assertEqual(len(grid.conditions(1)), 5 + 2 * 5 * 16)
+        self.assertEqual(len(grid.conditions(2)), 8 * 4 + 8 * 2 + 5 * 4 + 5 * 2)
+        self.assertEqual(len(grid.conditions(1)) + len(grid.conditions(2)), 243)
+        for stage in (1, 2):
+            specs = grid.parts(stage, {"prompts": 200, "passages": 200})
+            self.assertEqual(len(specs), 10)
+            for kind in ("prompts", "passages"):
+                covered = sorted(s["items"] for s in specs if s["kind"] == kind and s["seed"] == 0)
+                self.assertEqual(covered[0][0], 0)
+                self.assertEqual(covered[-1][1], 200)
+                self.assertTrue(all(a[1] == b[0] for a, b in zip(covered, covered[1:])))
+
+    def test_matched_random_keeps_cosines(self):
+        g = torch.Generator().manual_seed(2)
+        learned = torch.nn.functional.normalize(torch.randn(9, 512, generator=g) + 2 * torch.randn(512, generator=g), dim=1)
+        random = grid.matched_random(learned, 501)
+        torch.testing.assert_close(random @ random.T, learned @ learned.T, atol=1e-5, rtol=0)
+        self.assertLess(float((random * learned).sum(1).abs().max()), 0.3)
+        BI.persistent(8, random, 0.1).validate(8, 512)  # unit rows, accepted by the intervention
+
+    def test_every_readout_matches_the_full_forward(self):
+        for stage in (1, 2):
+            conds = grid.conditions(stage, TINY)
+            for spec, values in self.run_stage(stage, TINY).values():
+                kind, size = spec["kind"], TINY[f"{spec['kind'][:-1]}_batch"]
+                lo, hi = spec["batches"]
+                batches = list(prompt_batches(self.model, self.items[kind], size))[lo:hi]
+                start = lo * size
+                for b, ids, last in batches:
+                    for i, c in enumerate(conds):
+                        with self.subTest(part=spec["name"], batch=b, condition=c):
+                            expected = self.full(ids, last, kind, seed_for(grid.SEED_KEYS[kind], spec["seed"], b), c)
+                            got = values[i, b * size - start: b * size - start + ids.shape[0]]
+                            np.testing.assert_array_equal(got, expected)
+
+    @torch.inference_mode()
+    def full(self, ids, last, kind, seed, c):
+        d = self.directions.get(c.vector)
+        control = {"none": lambda: None,
+                   "reference": lambda: BI.reference(c.depth, d, c.alpha, scale=SCALE),
+                   "one_shot": lambda: BI.one_shot(c.depth, c.n, d, c.alpha, scale=SCALE),
+                   "persistent": lambda: BI.persistent(c.depth, d, c.alpha, scale=SCALE)}[c.mode]()
+        torch.manual_seed(seed)
+        logits = self.model(ids, num_steps=c.depth, boundary_intervention=control).logits.float()
+        if kind == "prompts":
+            rows = torch.arange(ids.shape[0])
+            return torch.log_softmax(logits[rows, last], dim=-1)[:, CANDIDATES].numpy()
+        loss = torch.nn.functional.cross_entropy(logits[:, :-1].transpose(1, 2), ids[:, 1:], reduction="none")
+        return loss.mean(dim=1).numpy()
+
+    def test_split_does_not_change_numbers_and_report_reassembles(self):
+        whole = dict(TINY, passage_chunks=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            stacked = {}
+            for name, cfg in (("split", TINY), ("whole", whole)):
+                run = Path(tmp) / name
+                grid.write_config(run, cfg, CANDIDATES)
+                for spec, values in self.run_stage(1, cfg).values():
+                    grid.save_part(run, spec, values, cfg, seconds=0.0)
+                stacked[name] = grid_report.assemble(run, 1)
+            for key in ("b", "c"):
+                np.testing.assert_array_equal(stacked["split"][key], stacked["whole"][key])
+            self.assertEqual(stacked["split"]["b"].shape, (2, len(grid.conditions(1, TINY)), 7, len(CANDIDATES)))
+            report = grid_report.check_stage1(stacked["split"], {"positive": [3, 5], "negative": [7, 9]})
+            self.assertEqual(sorted(report["depths"]), [2, 4, 6])
+            with self.assertRaisesRegex(ValueError, "different configuration"):
+                grid.write_config(Path(tmp) / "split", whole, CANDIDATES)
+
+
+if __name__ == "__main__":
+    unittest.main()
