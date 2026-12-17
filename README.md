@@ -37,7 +37,8 @@ recurrent_steering/        core package
   smoke.py                 end-to-end check on the real weights
   verify_upstream.py       exact-logit parity against the unmodified, hash-verified checkpoint code
 tests/                     unit tests on a tiny random Huginn
-experiments/alignment_tax/ the study itself (in progress)
+experiments/alignment_tax/ the study: decisions, Modal app, week-1 checks
+docs/proposal.md           full proposal draft
 archive/                   earlier exploratory pilots and what they found
 ```
 
@@ -55,9 +56,15 @@ On a CUDA machine, install the matching `torch==2.7.1` wheel first, for example 
 
 ```sh
 python -m unittest discover -s tests -v                # fast, CPU, no download
-python -m recurrent_steering --device cuda:0 smoke     # or --device mps on Apple Silicon
-python -m recurrent_steering.verify_upstream --device cuda:0
 ```
+
+GPU work runs on [Modal](https://modal.com). Install the client (`pip install modal`), authenticate (`modal setup`), then from the repository root:
+
+```sh
+modal run experiments/alignment_tax/modal_app.py      # cache checkpoint, smoke, parity, week-1 checks
+```
+
+The app uses the volume `huginn-alignment-tax` for the Hugging Face cache and results. On a local GPU the same checks are `python -m recurrent_steering --device cuda:0 smoke` and `python -m recurrent_steering.verify_upstream --device cuda:0`.
 
 ## Using the intervention
 
@@ -70,12 +77,13 @@ from recurrent_steering.intervention import BoundaryIntervention as BI
 model, tok = load_model("cuda:0", "bfloat16")
 ids = encode(model, tok, "Explain how vaccines work.")
 
-forward(model, ids, steps=32, seed=0, intervention=BI.reference(32, v_unit, alpha))
-forward(model, ids, steps=32, seed=0, intervention=BI.one_shot(32, 8, v_unit, alpha))
-forward(model, ids, steps=32, seed=0, intervention=BI.persistent(32, v_per_iter, alpha))
+study = dict(positions="all", boundary_scale=state_norms)   # the study's convention
+forward(model, ids, steps=32, seed=0, intervention=BI.reference(32, v_hat, alpha, **study))
+forward(model, ids, steps=32, seed=0, intervention=BI.one_shot(32, 8, v_hat, alpha, **study))
+forward(model, ids, steps=32, seed=0, intervention=BI.persistent(32, v_hat, alpha, **study))
 ```
 
-`v_unit` is a unit vector of shape `(5280,)`. `v_per_iter` is a matrix of shape `(r + 1, 5280)` whose row `k` is used at boundary `k`. The change is added at the last prompt position (or at the current token during cached decoding). Use the same `seed` across conditions, because Huginn draws a random initial state.
+`v_hat` holds unit vectors, either one shared `(5280,)` vector or a `(r + 1, 5280)` matrix whose row `k` is used at boundary `k`. `state_norms[k]` is the mean unsteered state norm at boundary `k`, so the added vector is `alpha * state_norms[k] * v_hat[k]`. `positions="all"` adds it at every token; the default `"last"` adds it only at the last prompt token (or the current token while decoding). Use the same `seed` across conditions, because Huginn draws a random initial state.
 
 ## Provenance and license
 

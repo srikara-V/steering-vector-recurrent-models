@@ -82,6 +82,39 @@ class BoundaryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "before_end"):
             BoundaryIntervention.one_shot(4, 5, self.direction, 1)
 
+    @torch.inference_mode()
+    def test_all_positions_and_boundary_scale(self):
+        scale = torch.tensor([0.0, 1.0, 2.0, 3.0, 4.0])
+        trace = {}
+        control = BoundaryIntervention.persistent(
+            4, self.direction, 0.5, lambda k, pre, post: trace.__setitem__(k, post - pre),
+            positions="all", boundary_scale=scale,
+        )
+        torch.manual_seed(84)
+        self.model(self.ids, num_steps=4, boundary_intervention=control)
+        self.assertEqual(trace[0].shape, (2, 4, 16))
+        torch.testing.assert_close(trace[0], torch.zeros(2, 4, 16))
+        for k in range(1, 5):
+            torch.testing.assert_close(trace[k], (0.5 * k * self.direction).expand(2, 4, -1))
+        with self.assertRaisesRegex(ValueError, "boundary_scale"):
+            BoundaryIntervention.persistent(4, self.direction, 1, boundary_scale=scale[:4]).validate(4, 16)
+        with self.assertRaisesRegex(ValueError, "positions"):
+            BoundaryIntervention(1, self.direction, 1, positions="first").validate(4, 16)
+
+    @torch.inference_mode()
+    def test_state_is_depth_independent(self):
+        """s_t is the same whether the run has 3 or 6 iterations (proposal open item 3)."""
+        states = {}
+        for steps in (3, 6):
+            seen = {}
+            control = BoundaryIntervention(0, observe=lambda k, pre, post: seen.__setitem__(k, pre.clone()),
+                                           positions="all")
+            torch.manual_seed(84)
+            self.model(self.ids, num_steps=steps, boundary_intervention=control)
+            states[steps] = seen
+        for k in range(4):
+            torch.testing.assert_close(states[3][k], states[6][k], atol=0, rtol=0)
+
     def test_padding_and_validation(self):
         positions = last_positions(self.ids, 0)
         torch.testing.assert_close(positions, torch.tensor([2, 1]))

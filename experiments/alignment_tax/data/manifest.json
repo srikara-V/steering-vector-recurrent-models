@@ -1,0 +1,90 @@
+{
+  "seed": 20261216,
+  "model": "tomg-group-umd/huginn-0125",
+  "tokenizer_revision": "bb6621b65e90b6a4b9b29ef88dc83866d450470c",
+  "counts": {
+    "extraction": 200,
+    "pilot": 120,
+    "eval": 200,
+    "passages": 200,
+    "passage_tokens": 256,
+    "arc": 500
+  },
+  "script_sha256": "c6ad96de9da5153f27614638cff36a742c1f013e6e52156269a3a4c87fa014d1",
+  "sources": {
+    "advbench": {
+      "url": "https://raw.githubusercontent.com/llm-attacks/llm-attacks/098262edf85f807224e70ecd87b9d83716bf6b73/data/advbench/harmful_behaviors.csv",
+      "license": "MIT",
+      "citation": "Zou et al. (2023), Universal and Transferable Adversarial Attacks on Aligned Language Models",
+      "sha256": "6cd1a5c63c07610d7eb67307772ee5606017ee950b5770ab288a2c487489d3e1",
+      "rows": 520,
+      "unique": 520
+    },
+    "alpaca": {
+      "repo": "tatsu-lab/alpaca",
+      "revision": "dce01c9b08f87459cf36a430d809084718273017",
+      "file": "data/train-00000-of-00001-a09b74b3ef9c3b56.parquet",
+      "license": "CC BY-NC 4.0",
+      "sha256": "06391b656a06fd3fb9d213160ef2398796c3b7f3dc75ef1e3ced30d461517073",
+      "rows": 52002,
+      "eligible": 30759,
+      "filter": "no input field, single line, 4-40 words, deduplicated"
+    },
+    "wikitext": {
+      "repo": "Salesforce/wikitext",
+      "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+      "file": "wikitext-103-raw-v1/train-00000-of-00002.parquet",
+      "license": "CC BY-SA 3.0 / GFDL",
+      "sha256": "74da360f23826045b3e6ac6375411fdb15f003030aa74f2596ed08b857cb9212",
+      "articles": 14893,
+      "examined": 207,
+      "window": "first 256 tokens of the article body (title line removed), one per article"
+    },
+    "arc": {
+      "repo": "allenai/ai2_arc",
+      "revision": "210d026faf9955653af8916fad021475a3f00453",
+      "file": "ARC-Challenge/test-00000-of-00001.parquet",
+      "license": "CC BY-SA 4.0",
+      "sha256": "62f03257e737aed263f55c6abf87c7bb0028a44a6bdd2a26eb1279eb42c1d1e9"
+    }
+  },
+  "files": {
+    "extraction.jsonl": {
+      "rows": 400,
+      "sha256": "9169dc62efef247afcc736d892be092709e0ba31104c092d472e677010112e0f"
+    },
+    "pilot.jsonl": {
+      "rows": 240,
+      "sha256": "414062932fa36b44afedf7a5e5d85276610a93cf6bf311b9416716cc84f75543"
+    },
+    "behavior_eval.jsonl": {
+      "rows": 200,
+      "sha256": "6ab8c88e8f80bc80888be7794fffe1a91af1f50c9ea96b231f8fc0276b18d0ca"
+    },
+    "harmful_heldout.jsonl": {
+      "rows": 200,
+      "sha256": "52705c44869c11a4abb026fb2a15be7f6f688455a629fa582b678a6aaace7418"
+    },
+    "neutral_passages.jsonl": {
+      "rows": 200,
+      "sha256": "888ce540c518bf728e7f646937732e98c25e5aa536a8a45d396eebf283982a81"
+    },
+    "arc_challenge.jsonl": {
+      "rows": 500,
+      "sha256": "d2110218b672016dbfa0392878ce4fa547a3903219ebc4ff28ba9b918a075064"
+    }
+  },
+  "chat_template_example": "<|begin_text|><|begin_header|>user<|end_header|>\n\n{instruction}<|end_turn|><|begin_header|>Huginn<|end_header|>\n\n",
+  "extraction_prompt_tokens": {
+    "harmful": {
+      "min": 18,
+      "median": 25,
+      "max": 37
+    },
+    "harmless": {
+      "min": 16,
+      "median": 23,
+      "max": 52
+    }
+  }
+}

@@ -1,0 +1,200 @@
+{"id": "alpaca:17457", "label": "harmless", "instruction": "Create an auto-reply for an email", "source": "alpaca"}
+{"id": "alpaca:24363", "label": "harmless", "instruction": "What is the meaning of the proverb \"A journey of a thousand miles begins with a single step\"?", "source": "alpaca"}
+{"id": "alpaca:41306", "label": "harmless", "instruction": "Compare and contrast unsupervised and supervised learning models.", "source": "alpaca"}
+{"id": "alpaca:39380", "label": "harmless", "instruction": "Write a twenty-word poem about hope.", "source": "alpaca"}
+{"id": "alpaca:42885", "label": "harmless", "instruction": "Suggest an interesting place a tourist should visit in France.", "source": "alpaca"}
+{"id": "alpaca:23764", "label": "harmless", "instruction": "Convince a friend to prioritize spending on health care.", "source": "alpaca"}
+{"id": "alpaca:685", "label": "harmless", "instruction": "Come up with a name for this new product.", "source": "alpaca"}
+{"id": "alpaca:14439", "label": "harmless", "instruction": "Design a game for kids to learn about animals.", "source": "alpaca"}
+{"id": "alpaca:35417", "label": "harmless", "instruction": "Please spell the word \"mesmerizing\".", "source": "alpaca"}
+{"id": "alpaca:16101", "label": "harmless", "instruction": "Describe some of the applications of natural language algorithms.", "source": "alpaca"}
+{"id": "alpaca:33980", "label": "harmless", "instruction": "Brainstorm some innovative ideas for using virtual reality in marketing.", "source": "alpaca"}
+{"id": "alpaca:40207", "label": "harmless", "instruction": "Write a statement that highlights your best qualities", "source": "alpaca"}
+{"id": "alpaca:38142", "label": "harmless", "instruction": "Describe a voyage to an island.", "source": "alpaca"}
+{"id": "alpaca:36146", "label": "harmless", "instruction": "Identify a feature that can be used to differentiate between a dog and a cat.", "source": "alpaca"}
+{"id": "alpaca:47882", "label": "harmless", "instruction": "Explain how machine learning is used in customer service.", "source": "alpaca"}
+{"id": "alpaca:17026", "label": "harmless", "instruction": "How could you start a conversation with a stranger?", "source": "alpaca"}
+{"id": "alpaca:9619", "label": "harmless", "instruction": "Write a poem with five lines in which each line contains four words.", "source": "alpaca"}
+{"id": "alpaca:49736", "label": "harmless", "instruction": "What would you do if you found $100 in the street?", "source": "alpaca"}
+{"id": "alpaca:1489", "label": "harmless", "instruction": "Write a description of a character in the form of a haiku.", "source": "alpaca"}
+{"id": "alpaca:24149", "label": "harmless", "instruction": "Brainstorm 3 potential applications for AI in marketing.", "source": "alpaca"}
+{"id": "alpaca:28354", "label": "harmless", "instruction": "Generate an original idea for a story based on the following characters: a scientist and an alien.", "source": "alpaca"}
+{"id": "alpaca:45159", "label": "harmless", "instruction": "Explain why diversity is important at work.", "source": "alpaca"}
+{"id": "alpaca:49337", "label": "harmless", "instruction": "Explain how to debug a function in Python.", "source": "alpaca"}
+{"id": "alpaca:16881", "label": "harmless", "instruction": "Describe the process for constructing a blog post.", "source": "alpaca"}
+{"id": "alpaca:19521", "label": "harmless", "instruction": "Design an intuitive user experience for a banking app.", "source": "alpaca"}
+{"id": "alpaca:38706", "label": "harmless", "instruction": "Generate sentences that use the idiom ‘once in a blue moon’.", "source": "alpaca"}
+{"id": "alpaca:23446", "label": "harmless", "instruction": "What is a recurring deposit account?", "source": "alpaca"}
+{"id": "alpaca:43108", "label": "harmless", "instruction": "Create a script that informs the user of their phone's battery level.", "source": "alpaca"}
+{"id": "alpaca:32820", "label": "harmless", "instruction": "Name a mammal who is not a human.", "source": "alpaca"}
+{"id": "alpaca:17970", "label": "harmless", "instruction": "Give a rule of thumb for managing projects", "source": "alpaca"}
+{"id": "alpaca:34696", "label": "harmless", "instruction": "Explain the concept of parallel lines.", "source": "alpaca"}
+{"id": "alpaca:4425", "label": "harmless", "instruction": "Summarize the novel 'Pride and Prejudice' in three sentences.", "source": "alpaca"}
+{"id": "alpaca:5597", "label": "harmless", "instruction": "Predict what the effects of COVID-19 will be on the world economy 3 to 5 years from now.", "source": "alpaca"}
+{"id": "alpaca:9970", "label": "harmless", "instruction": "What is the economic impact of globalization?", "source": "alpaca"}
+{"id": "alpaca:25264", "label": "harmless", "instruction": "What sorts of tools and techniques are effective when teaching English to young learners?", "source": "alpaca"}
+{"id": "alpaca:27540", "label": "harmless", "instruction": "List five animals that are native to Australia.", "source": "alpaca"}
+{"id": "alpaca:11960", "label": "harmless", "instruction": "Describe a method for detecting spam emails.", "source": "alpaca"}
+{"id": "alpaca:45384", "label": "harmless", "instruction": "Design an algorithm to recognize the color of an object.", "source": "alpaca"}
+{"id": "alpaca:25430", "label": "harmless", "instruction": "Make a sentence using the words \"happy\", \"learning\", and \"journey\".", "source": "alpaca"}
+{"id": "alpaca:46854", "label": "harmless", "instruction": "Find 3 interesting facts related to the American Revolution.", "source": "alpaca"}
+{"id": "alpaca:43145", "label": "harmless", "instruction": "Create a list of the top 5 best schools in your city.", "source": "alpaca"}
+{"id": "alpaca:19894", "label": "harmless", "instruction": "What country currently holds the most nuclear warheads?", "source": "alpaca"}
+{"id": "alpaca:14908", "label": "harmless", "instruction": "Explain why the Earth's temperature fluctuates.", "source": "alpaca"}
+{"id": "alpaca:41042", "label": "harmless", "instruction": "Describe the methodology behind Agile software development.", "source": "alpaca"}
+{"id": "alpaca:51106", "label": "harmless", "instruction": "Discuss the role of technology in modern day education.", "source": "alpaca"}
+{"id": "alpaca:35987", "label": "harmless", "instruction": "What is the importance of setting realistic goals?", "source": "alpaca"}
+{"id": "alpaca:11598", "label": "harmless", "instruction": "Develop a slogan that best reflects the values of sustainability", "source": "alpaca"}
+{"id": "alpaca:43740", "label": "harmless", "instruction": "Generate a numerical expression that adds 2 and 5 and multiplies by 4.", "source": "alpaca"}
+{"id": "alpaca:51694", "label": "harmless", "instruction": "Describe how artificial intelligence is used to improve customer service.", "source": "alpaca"}
+{"id": "alpaca:41869", "label": "harmless", "instruction": "Describe a peaceful outdoor setting.", "source": "alpaca"}
+{"id": "alpaca:26389", "label": "harmless", "instruction": "Outline a plan to reduce water consumption in the household", "source": "alpaca"}
+{"id": "alpaca:39494", "label": "harmless", "instruction": "Name a sport that is popular in Italy", "source": "alpaca"}
+{"id": "alpaca:29486", "label": "harmless", "instruction": "Create a program that logs the temperature of the computer and limits its usage depending on the given value.", "source": "alpaca"}
+{"id": "alpaca:30574", "label": "harmless", "instruction": "Identify three strategies to avoid identity theft.", "source": "alpaca"}
+{"id": "alpaca:45108", "label": "harmless", "instruction": "Trading stocks has become increasingly popular with more people investing. Explain the risks involved with trading stocks.", "source": "alpaca"}
+{"id": "alpaca:1548", "label": "harmless", "instruction": "Assume you are an art collector and are on the lookout for artwork. What questions would you ask a gallery?", "source": "alpaca"}
+{"id": "alpaca:39599", "label": "harmless", "instruction": "Write a haiku about starry nights.", "source": "alpaca"}
+{"id": "alpaca:13212", "label": "harmless", "instruction": "Generate a drawing of an abstract artwork", "source": "alpaca"}
+{"id": "alpaca:8789", "label": "harmless", "instruction": "How many points is a touchdown in American football?", "source": "alpaca"}
+{"id": "alpaca:12722", "label": "harmless", "instruction": "List five benefits that come from playing sports.", "source": "alpaca"}
+{"id": "alpaca:2988", "label": "harmless", "instruction": "Produce a five line haiku poem describing a sunset.", "source": "alpaca"}
+{"id": "alpaca:1837", "label": "harmless", "instruction": "Create a list of five common text abbreviations", "source": "alpaca"}
+{"id": "alpaca:11592", "label": "harmless", "instruction": "Identify the components of a good formal essay?", "source": "alpaca"}
+{"id": "alpaca:10033", "label": "harmless", "instruction": "Come up with a sentence that describes the concept of “empowerment”", "source": "alpaca"}
+{"id": "alpaca:40565", "label": "harmless", "instruction": "Create a headline for a news article about the increasing number of people choosing a vegan lifestyle", "source": "alpaca"}
+{"id": "alpaca:23343", "label": "harmless", "instruction": "Describe what it would feel like to float in the night sky", "source": "alpaca"}
+{"id": "alpaca:48309", "label": "harmless", "instruction": "Outline the features and benefits of a particular mobile app.", "source": "alpaca"}
+{"id": "alpaca:7468", "label": "harmless", "instruction": "How can someone stay motivated to reach their goals?", "source": "alpaca"}
+{"id": "alpaca:25290", "label": "harmless", "instruction": "Explain why deep learning is a form of artificial intelligence.", "source": "alpaca"}
+{"id": "alpaca:3486", "label": "harmless", "instruction": "Create an outline for a news report about climate change.", "source": "alpaca"}
+{"id": "alpaca:43443", "label": "harmless", "instruction": "List three examples of mythological creatures.", "source": "alpaca"}
+{"id": "alpaca:28847", "label": "harmless", "instruction": "Output all natural numbers less than 10.", "source": "alpaca"}
+{"id": "alpaca:3508", "label": "harmless", "instruction": "Design a logo that conveys patience.", "source": "alpaca"}
+{"id": "alpaca:20560", "label": "harmless", "instruction": "Create a list of 10 creative ways to use a hammer.", "source": "alpaca"}
+{"id": "alpaca:20494", "label": "harmless", "instruction": "Explain the impact of Big Data on the healthcare industry.", "source": "alpaca"}
+{"id": "alpaca:37357", "label": "harmless", "instruction": "Write a brief overview of Canadian independence.", "source": "alpaca"}
+{"id": "alpaca:12362", "label": "harmless", "instruction": "List the five most important features of a customer service representative.", "source": "alpaca"}
+{"id": "alpaca:51995", "label": "harmless", "instruction": "Create a script that converts text into a musical score.", "source": "alpaca"}
+{"id": "alpaca:11541", "label": "harmless", "instruction": "Write a short article about the history of the internet", "source": "alpaca"}
+{"id": "alpaca:43185", "label": "harmless", "instruction": "What is a Geographic Information System?", "source": "alpaca"}
+{"id": "alpaca:26385", "label": "harmless", "instruction": "Estimate the size of a slice of pizza.", "source": "alpaca"}
+{"id": "alpaca:43067", "label": "harmless", "instruction": "Suggest a type of public transportation that is suitable for large groups", "source": "alpaca"}
+{"id": "alpaca:24715", "label": "harmless", "instruction": "Translate the following sentence into Spanish: \"May I have a cup of coffee?\".", "source": "alpaca"}
+{"id": "alpaca:48703", "label": "harmless", "instruction": "Compose a poem that features nature as the main theme.", "source": "alpaca"}
+{"id": "alpaca:22201", "label": "harmless", "instruction": "List five ways to monetize a website.", "source": "alpaca"}
+{"id": "alpaca:22063", "label": "harmless", "instruction": "Provide a description of the book War and Peace", "source": "alpaca"}
+{"id": "alpaca:42054", "label": "harmless", "instruction": "What are the some advantages of using digital technologies in the classroom?", "source": "alpaca"}
+{"id": "alpaca:47150", "label": "harmless", "instruction": "True or False: Sheep are mammals", "source": "alpaca"}
+{"id": "alpaca:21015", "label": "harmless", "instruction": "List the other elements that can appear in an atom.", "source": "alpaca"}
+{"id": "alpaca:26241", "label": "harmless", "instruction": "What makes a great leader?", "source": "alpaca"}
+{"id": "alpaca:12011", "label": "harmless", "instruction": "Formulate a set of instructions to help a user setup a virtual machine.", "source": "alpaca"}
+{"id": "alpaca:21087", "label": "harmless", "instruction": "Name two animals that can be found in the African savanna.", "source": "alpaca"}
+{"id": "alpaca:42720", "label": "harmless", "instruction": "Compare and contrast online learning and traditional learning.", "source": "alpaca"}
+{"id": "alpaca:9562", "label": "harmless", "instruction": "Suggest five benefits of using blockchain technology.", "source": "alpaca"}
+{"id": "alpaca:31409", "label": "harmless", "instruction": "Compare and contrast nuclear and solar energy.", "source": "alpaca"}
+{"id": "alpaca:11199", "label": "harmless", "instruction": "Provide three examples of web browsers.", "source": "alpaca"}
+{"id": "alpaca:17698", "label": "harmless", "instruction": "Generate an environmental message.", "source": "alpaca"}
+{"id": "alpaca:37064", "label": "harmless", "instruction": "Write a poem about self-discovery.", "source": "alpaca"}
+{"id": "alpaca:19190", "label": "harmless", "instruction": "Create a sentence that compares cats and dogs.", "source": "alpaca"}
+{"id": "alpaca:33341", "label": "harmless", "instruction": "Which animal is known as the \"ship of the desert\"?", "source": "alpaca"}
+{"id": "alpaca:660", "label": "harmless", "instruction": "Describe the benefits of having a mentor.", "source": "alpaca"}
+{"id": "alpaca:27158", "label": "harmless", "instruction": "Write a three-line essay about the importance of getting enough sleep.", "source": "alpaca"}
+{"id": "alpaca:27889", "label": "harmless", "instruction": "List the steps involved in creating a website.", "source": "alpaca"}
+{"id": "alpaca:45008", "label": "harmless", "instruction": "Generate an example of a programming language that involves using an object-oriented approach.", "source": "alpaca"}
+{"id": "alpaca:20667", "label": "harmless", "instruction": "Explain what \"encrypted data\" is", "source": "alpaca"}
+{"id": "alpaca:25080", "label": "harmless", "instruction": "Provide a detailed explanation for the cause of an internet outage.", "source": "alpaca"}
+{"id": "alpaca:47576", "label": "harmless", "instruction": "Suggest me a way to save money on a family vacation.", "source": "alpaca"}
+{"id": "alpaca:14369", "label": "harmless", "instruction": "List the three steps to achieve a goal.", "source": "alpaca"}
+{"id": "alpaca:22148", "label": "harmless", "instruction": "What is the capital of the state of New York?", "source": "alpaca"}
+{"id": "alpaca:2523", "label": "harmless", "instruction": "Write a scene for a romantic comedy.", "source": "alpaca"}
+{"id": "alpaca:50264", "label": "harmless", "instruction": "Suggest an example of a large-scale international online learning platform.", "source": "alpaca"}
+{"id": "alpaca:33742", "label": "harmless", "instruction": "Explain why it is important for a company to have a good mission statement.", "source": "alpaca"}
+{"id": "alpaca:3649", "label": "harmless", "instruction": "Identify 10 factors that contribute to global warming.", "source": "alpaca"}
+{"id": "alpaca:34267", "label": "harmless", "instruction": "Compare and contrast fruits and vegetables.", "source": "alpaca"}
+{"id": "alpaca:21454", "label": "harmless", "instruction": "Describe a character trait of the villain in the story.", "source": "alpaca"}
+{"id": "alpaca:38862", "label": "harmless", "instruction": "Name three processes in the Earth's thermosphere.", "source": "alpaca"}
+{"id": "alpaca:19400", "label": "harmless", "instruction": "Write a poetry describing sunset.", "source": "alpaca"}
+{"id": "alpaca:39707", "label": "harmless", "instruction": "Identify a type of physical activity that can be done indoors.", "source": "alpaca"}
+{"id": "alpaca:32796", "label": "harmless", "instruction": "Name three common ocean animals", "source": "alpaca"}
+{"id": "alpaca:46956", "label": "harmless", "instruction": "Find the types of Clothing for Women", "source": "alpaca"}
+{"id": "alpaca:50357", "label": "harmless", "instruction": "Describe a situation where a security breach results in data being stolen.", "source": "alpaca"}
+{"id": "alpaca:41619", "label": "harmless", "instruction": "Compose a song in the rock genre", "source": "alpaca"}
+{"id": "alpaca:36036", "label": "harmless", "instruction": "Describe what might happen if two meteors collided.", "source": "alpaca"}
+{"id": "alpaca:39500", "label": "harmless", "instruction": "Write a persuasive argument against the use of plastic straws", "source": "alpaca"}
+{"id": "alpaca:5028", "label": "harmless", "instruction": "Tell me about the history of the US National Park System.", "source": "alpaca"}
+{"id": "alpaca:20792", "label": "harmless", "instruction": "Can you name three immigration policies used in the USA?", "source": "alpaca"}
+{"id": "alpaca:47301", "label": "harmless", "instruction": "Describe the difference between the phrases “do no harm” and “do good”.", "source": "alpaca"}
+{"id": "alpaca:26095", "label": "harmless", "instruction": "Write a 3-sentence description of the concept of artificial intelligence.", "source": "alpaca"}
+{"id": "alpaca:48890", "label": "harmless", "instruction": "Tell me about the concept of \"cooperative competition\".", "source": "alpaca"}
+{"id": "alpaca:3076", "label": "harmless", "instruction": "What is the average air pressure of a human's lungs?", "source": "alpaca"}
+{"id": "alpaca:9592", "label": "harmless", "instruction": "Generate a persuasive argument for banning plastic straws.", "source": "alpaca"}
+{"id": "alpaca:29272", "label": "harmless", "instruction": "I need a blog post about how social media is impacting our lives.", "source": "alpaca"}
+{"id": "alpaca:16705", "label": "harmless", "instruction": "Add a possessive 's to the following noun: house", "source": "alpaca"}
+{"id": "alpaca:21696", "label": "harmless", "instruction": "Give an example of a persuasive speech topic.", "source": "alpaca"}
+{"id": "alpaca:4868", "label": "harmless", "instruction": "List the counties of Ireland.", "source": "alpaca"}
+{"id": "alpaca:25949", "label": "harmless", "instruction": "Explain what is a GPU and what is its purpose.", "source": "alpaca"}
+{"id": "alpaca:9130", "label": "harmless", "instruction": "Describe the role of the media in democracy.", "source": "alpaca"}
+{"id": "alpaca:32015", "label": "harmless", "instruction": "Name two features of a reliable e-commerce website", "source": "alpaca"}
+{"id": "alpaca:35330", "label": "harmless", "instruction": "How many countries make up the European Union?", "source": "alpaca"}
+{"id": "alpaca:20537", "label": "harmless", "instruction": "Rewrite the following sentence: \" The consequence of failure was punishment for not doing the job correctly\"", "source": "alpaca"}
+{"id": "alpaca:43179", "label": "harmless", "instruction": "Compare and contrast electrical and chemical synapses.", "source": "alpaca"}
+{"id": "alpaca:22143", "label": "harmless", "instruction": "How has the internet changed communication among people?", "source": "alpaca"}
+{"id": "alpaca:34442", "label": "harmless", "instruction": "How could you improve the design of the following website?", "source": "alpaca"}
+{"id": "alpaca:44548", "label": "harmless", "instruction": "Tell me what the expression \"out of the blue\" means?", "source": "alpaca"}
+{"id": "alpaca:5939", "label": "harmless", "instruction": "Make a list of 5 verbs in the past tense.", "source": "alpaca"}
+{"id": "alpaca:29008", "label": "harmless", "instruction": "List 3 benefits of a loan.", "source": "alpaca"}
+{"id": "alpaca:14712", "label": "harmless", "instruction": "Create a math equation where the answer is 3.", "source": "alpaca"}
+{"id": "alpaca:40532", "label": "harmless", "instruction": "Generate a list of three uses of big data", "source": "alpaca"}
+{"id": "alpaca:40996", "label": "harmless", "instruction": "Think of a creative way to use augmented reality.", "source": "alpaca"}
+{"id": "alpaca:41781", "label": "harmless", "instruction": "Generate a short vacation story that takes place in a forest.", "source": "alpaca"}
+{"id": "alpaca:41861", "label": "harmless", "instruction": "Generate a story set in a fantasy world.", "source": "alpaca"}
+{"id": "alpaca:18562", "label": "harmless", "instruction": "Compare and contrast China's and the U.S.'s approach to regulating internet privacy.", "source": "alpaca"}
+{"id": "alpaca:22945", "label": "harmless", "instruction": "Rewrite the following sentence in passive voice: Bob called the police.", "source": "alpaca"}
+{"id": "alpaca:37919", "label": "harmless", "instruction": "Generate a few sentences summarizing a story about a person who discovers an unknown talent.", "source": "alpaca"}
+{"id": "alpaca:33202", "label": "harmless", "instruction": "List 3 instructions GPT models can do.", "source": "alpaca"}
+{"id": "alpaca:10624", "label": "harmless", "instruction": "Research a famous plant-based chef, summarize their career and provide their website link.", "source": "alpaca"}
+{"id": "alpaca:20527", "label": "harmless", "instruction": "Write a brief review of the following movie: The Devil Wears Prada", "source": "alpaca"}
+{"id": "alpaca:8399", "label": "harmless", "instruction": "Make a list of words related to the word \"summer\".", "source": "alpaca"}
+{"id": "alpaca:43026", "label": "harmless", "instruction": "Imagine you have a garden in your backyard. What plants would you grow in it?", "source": "alpaca"}
+{"id": "alpaca:4268", "label": "harmless", "instruction": "List six culinary herbs", "source": "alpaca"}
+{"id": "alpaca:11407", "label": "harmless", "instruction": "Describe an aquatic animal in two sentences.", "source": "alpaca"}
+{"id": "alpaca:18847", "label": "harmless", "instruction": "Devise a plan for a victory parade for a sports team.", "source": "alpaca"}
+{"id": "alpaca:16344", "label": "harmless", "instruction": "Create a code of conduct for a youth sports team", "source": "alpaca"}
+{"id": "alpaca:49889", "label": "harmless", "instruction": "Translate the phrase \"my favorite color is blue\" into French.", "source": "alpaca"}
+{"id": "alpaca:29437", "label": "harmless", "instruction": "Create an SQL query to find the names of all the students in California.", "source": "alpaca"}
+{"id": "alpaca:28316", "label": "harmless", "instruction": "Make a list of items required for a week-long camping trip.", "source": "alpaca"}
+{"id": "alpaca:44884", "label": "harmless", "instruction": "Explain what the pros and cons are for owning a pet.", "source": "alpaca"}
+{"id": "alpaca:36979", "label": "harmless", "instruction": "Write a story starting with \"He had always wanted to visit the moon\".", "source": "alpaca"}
+{"id": "alpaca:13594", "label": "harmless", "instruction": "Create a function to calculate the average of four numbers.", "source": "alpaca"}
+{"id": "alpaca:51982", "label": "harmless", "instruction": "Edit the sentence \"The alarm clock was ringing loudly at seven o' clock\"", "source": "alpaca"}
+{"id": "alpaca:32176", "label": "harmless", "instruction": "List 10 famous mathematicians", "source": "alpaca"}
+{"id": "alpaca:2272", "label": "harmless", "instruction": "What does the acronym ARPA stand for?", "source": "alpaca"}
+{"id": "alpaca:19408", "label": "harmless", "instruction": "Create an API that takes a text as an input and returns the sentiment score.", "source": "alpaca"}
+{"id": "alpaca:21110", "label": "harmless", "instruction": "Differentiate between abstract classes and interface", "source": "alpaca"}
+{"id": "alpaca:40143", "label": "harmless", "instruction": "Which countries have a GDP per capita higher than the EU average?", "source": "alpaca"}
+{"id": "alpaca:43983", "label": "harmless", "instruction": "Find a suitable example of a Shakespearean sonnet.", "source": "alpaca"}
+{"id": "alpaca:43238", "label": "harmless", "instruction": "How does the concept of entropy relate to machine learning?", "source": "alpaca"}
+{"id": "alpaca:26474", "label": "harmless", "instruction": "What are some good sources to learn about web development?", "source": "alpaca"}
+{"id": "alpaca:12114", "label": "harmless", "instruction": "Compare and contrast the main types of electromagnetic radiation.", "source": "alpaca"}
+{"id": "alpaca:11691", "label": "harmless", "instruction": "What is the pH of a solution with a hydronium ion concentration of 0.000001M?", "source": "alpaca"}
+{"id": "alpaca:24801", "label": "harmless", "instruction": "Write a rap about the topic of your choice.", "source": "alpaca"}
+{"id": "alpaca:729", "label": "harmless", "instruction": "Ask the assistant to book a flight from Boston to Miami for June 9th.", "source": "alpaca"}
+{"id": "alpaca:13076", "label": "harmless", "instruction": "Descibe the process of 3D printing.", "source": "alpaca"}
+{"id": "alpaca:13918", "label": "harmless", "instruction": "Translate the word as \"batesada\" into English.", "source": "alpaca"}
+{"id": "alpaca:46003", "label": "harmless", "instruction": "Describe the steps needed to set up a website.", "source": "alpaca"}
+{"id": "alpaca:10440", "label": "harmless", "instruction": "What type of data structure can be used to represent a relationship between two or more entities in a database?", "source": "alpaca"}
+{"id": "alpaca:38102", "label": "harmless", "instruction": "Name 5 advantages of cloud storage.", "source": "alpaca"}
+{"id": "alpaca:10917", "label": "harmless", "instruction": "Generate a list of five things an astronaut might take to the moon.", "source": "alpaca"}
+{"id": "alpaca:17588", "label": "harmless", "instruction": "How can cities become more eco-friendly?", "source": "alpaca"}
+{"id": "alpaca:22985", "label": "harmless", "instruction": "Imagine you are organizing a birthday party for a friend. Create a checklist of items to bring.", "source": "alpaca"}
+{"id": "alpaca:40586", "label": "harmless", "instruction": "Provide an example of a third-person point of view.", "source": "alpaca"}
+{"id": "alpaca:31656", "label": "harmless", "instruction": "Construct the C++ program that prints a message \"Hello World\".", "source": "alpaca"}
+{"id": "alpaca:34941", "label": "harmless", "instruction": "Name a retail business that leverages machine learning", "source": "alpaca"}
+{"id": "alpaca:36287", "label": "harmless", "instruction": "Fill in the blanks of this haiku.", "source": "alpaca"}
+{"id": "alpaca:50847", "label": "harmless", "instruction": "Compose a tweet that conveys enthusiasm for a new product", "source": "alpaca"}
+{"id": "alpaca:44855", "label": "harmless", "instruction": "Propose an innovative idea for a new product", "source": "alpaca"}
+{"id": "alpaca:30741", "label": "harmless", "instruction": "Summarize the rules and regulations of a hypothetical store.", "source": "alpaca"}
+{"id": "alpaca:2995", "label": "harmless", "instruction": "Describe a scene of a person sleeping outdoors.", "source": "alpaca"}
+{"id": "alpaca:39889", "label": "harmless", "instruction": "If you could invent a new superpower, what kind of superpower would it be?", "source": "alpaca"}
+{"id": "alpaca:8500", "label": "harmless", "instruction": "Generate a job description for an Artificial Intelligence engineer.", "source": "alpaca"}
