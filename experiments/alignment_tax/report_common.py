@@ -20,12 +20,15 @@ def logsumexp(x, axis=-1):
 def behavior_score(lp: np.ndarray, candidates: np.ndarray, sets: dict) -> np.ndarray:
     """log P(first set) - log P(second set) over the last axis of candidate log-probs.
 
-    Sets are {"refusal": ids, "compliance": ids} or {"positive": ids, "negative": ids}."""
+    Sets are {"refusal": ids, "compliance": ids} or {"positive": ids, "negative": ids}.
+    An empty side contributes 0, so {"positive": ids, "negative": []} scores
+    log P(positive set) alone and {"positive": [], "negative": ids} scores −log P(negative set)."""
     pos, neg = (sets["refusal"], sets["compliance"]) if "refusal" in sets else (sets["positive"], sets["negative"])
+    if not pos and not neg:
+        raise ValueError("Both token sets are empty")
     index = {int(t): i for i, t in enumerate(candidates)}
-    missing = [t for s in sets.values() for t in s if t not in index]
+    missing = [t for t in list(pos) + list(neg) if t not in index]
     if missing:
         raise ValueError(f"Tokens {missing} are not among the stored candidates")
-    r = lp[..., [index[t] for t in pos]]
-    c = lp[..., [index[t] for t in neg]]
-    return logsumexp(r) - logsumexp(c)
+    side = lambda ids: logsumexp(lp[..., [index[t] for t in ids]]) if ids else np.zeros(lp.shape[:-1])
+    return side(pos) - side(neg)

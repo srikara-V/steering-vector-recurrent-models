@@ -305,6 +305,53 @@ If the check fails, the main analysis is unchanged, and the failure is reported 
 
 Two departures from perfect tracking are worth reporting. The random vector *raises* P(positive) by +0.10 (paired CI +0.04 to +0.16) while its ΔB is −0.56. Its continuations often fall into repetitive loops of mild praise ("a good watch. The movie was a good watch…"), which the classifier scores as positive, so here the classifier and ΔB disagree on degenerate text. Persistent steering at α = 0.1 gives slightly more positive text than reference steering at a slightly larger ΔB (+0.07, CI +0.00 to +0.13), but at α = 0.2 it gives less (−0.11), so there is no consistent difference between the modes at equal ΔB.
 
+## Follow-up experiments (after the main study)
+
+Everything below is a **follow-up**: the pre-registered results above stay the primary results. Each follow-up states what motivated it, including when that was a result already seen. The plan is `docs/followup_experiments.md` (written 2026-12-17). Settings and pass criteria for each GPU run are frozen here, and committed, before it is launched. Compute budget for the follow-ups: 10 L4-hours.
+
+### WP0: re-analyses of saved data (no GPU)
+
+Motivation: the main result rests on one word set whose ΔB is mostly the negative words vanishing, and on S, which inverts a ΔB curve that flattens. The refusal pilot's preview showed persistent S well above 1, which motivated WP1.
+
+**0b. Gain at matched damage, G** (`selectivity.gain`, `bootstrap_both`; `grid_analysis.py --gain` → `results/grid-v1/report-stage2-gain.json`). G = (run's mean ΔB) ÷ (reference ΔB at the run's α_C). It needs only α_C, so it is defined where the ΔB curve is too flat to invert, but has little power there. G and S share one bootstrap draw; the S intervals reproduce `report-stage2.json` exactly. On `grid-v1`, G agrees with S everywhere it is defined:
+
+| | one-shot n = 1 | n = 2 | n = 3 | n = 4 | persistent r = 8 | r = 16 | r = 32 | r = 64 |
+|---|---|---|---|---|---|---|---|---|
+| S | 0.81 (0.78–0.85) | 0.41 (0.35–0.47) | 0.21 (0.18–0.24) | 0.05 (0.03–0.07) | 0.96 (0.93–0.98) | 1.05 (1.01–1.09) | 1.03 (1.00–1.07) | 1.02 (0.99–1.06) |
+| G | 0.83 (0.79–0.87) | 0.42 (0.36–0.49) | 0.21 (0.18–0.25) | 0.03 (0.01–0.06) | 0.96 (0.94–0.99) | 1.05 (1.01–1.09) | 1.03 (1.00–1.07) | 1.02 (0.99–1.06) |
+
+G is also defined at one-shot n = 6 and 8, where S is not (0.02 and 0.03): the steering is essentially gone there.
+
+**0c. The refusal preview, with intervals** (`pilot_preview_ci.py` → `results/pilot-v1/report-preview-ci.json`). Seed-0 reference on all 200 prompts and the 64 preview passages, floors from the two unsteered seeds, `min_elasticity` 0.5, 1,000 paired draws (seed 0), token sets in `refusal_token_sets.json` (R = Unfortunately, I'm, As; C = The, 1, There, A; "While", id 6100, dropped by validation criterion 2; all seven ids confirmed against the pilot's decoded first tokens). It reproduces the brief's table:
+
+| Run (r = 32) | α_B / α | α_C / α | S (95% CI) | G (95% CI) |
+|---|---|---|---|---|
+| Persistent, α = 0.05 | 2.3 | 2.4 | 0.95 (0.79–1.16) | 0.95 (0.78–1.16) |
+| Persistent, α = 0.2 | 3.0 | 2.15 | **1.40 (1.28–1.53)** | **1.35 (1.25–1.45)** |
+| Persistent, α = 0.8 | — | 3.3 | — (ΔC = 5.3 nats) | 1.08 (1.07–1.09) |
+| One-shot n = 1, α = 0.2 / 0.8 | 0.71 / 0.71 | 0.69 / 0.90 | 1.03 (0.88–1.25) / 0.79 (0.74–0.84) | 1.03 / 0.83 |
+| One-shot n = 4, α = 0.2 / 0.8 | 0.25 / 0.39 | 0.68 / 0.73 | 0.37 (0.30–0.46) / 0.53 (0.48–0.59) | 0.36 / 0.56 |
+
+The same script on `sentiment-pilot-v1` gives persistent S = 0.99 (0.88–1.14), 1.08 (1.04–1.13) and 0.47 at α = 0.05, 0.2, 0.8. The gate for WP1 (S at α = 0.2 with a CI above 1) is met.
+
+**0a. Word-set robustness of the sentiment result** (`wordset_robustness.py` → `results/grid-v1/report-wordsets.json`; sets in `wordsets/`). ΔB recomputed from the stored candidate log-probs under four scores fixed in the brief:
+
+- `first3`: the first three tokens of each frozen set (excellent, fantastic, amazing vs. boring, disappointing, average).
+- `wider`: the pilot's ranking rule with ten per side, from `sentiment-pilot-v1/first_tokens.json` only. Positive: the frozen six plus entertaining, fun, good, interesting (dropped: well, very, an, really). Negative: the frozen six plus fine, ok, decent (dropped: med, too, just). Only nine negative tokens are evaluative with a ratio above 1, so the negative side has nine.
+- `positive_only`: Δ log P(positive set). `negative_only`: −Δ log P(negative set).
+
+| Score | Passes the rule at | One-shot S, n = 2 | Persistent S, r = 32 | Persistent S, r = 8 / 16 / 64 | Conclusions hold |
+|---|---|---|---|---|---|
+| frozen | r = 8–64 | 0.41 (0.35–0.47) | 1.03 (1.00–1.07) | 0.96 / 1.05 / 1.02 | yes |
+| first3 | r = 8–64 | 0.38 (0.31–0.44) | 1.05 (1.02–1.09) | 0.93 / 1.07 / 1.04 | yes |
+| wider | r = 8–64 | 0.39 (0.33–0.45) | 1.02 (0.99–1.06) | 0.94 / 1.04 / 1.01 | yes |
+| negative_only | r = 8–64 | 0.41 (0.35–0.48) | 0.99 (0.95–1.02) | 0.93 / 1.00 / 0.98 | yes |
+| positive_only | none (not monotone) | 0.38 (0.30–0.44) | 1.21 (1.12–1.31); G 1.34 (1.29–1.40) | 0.05 / 1.32 / 1.17 | not applicable |
+
+Criterion (fixed in the brief): under each score that passes the selection rule, one-shot S at n = 2 is below 1 with its CI and persistent S at r = 32 is within 0.9–1.15. **It holds for all three scores that pass.** The persistent trend from r = 8 to 64 is positive under each (+0.05 to +0.11 in log S), as with the frozen set.
+
+The positive-only score fails the rule because log P(positive words) peaks at α ≈ 0.5 (+0.71 nats at r = 32) and then falls (+0.14 at α = 1.6): a plain vector cannot raise the positive words beyond that. Persistent steering at α = 0.2 raises them by +0.86 nats, more than the plain vector reaches at any α, at ΔC = 0.15. S under this score is unreliable (it inverts a curve near its peak; r = 8 even gives 0.05), but G, which does not invert, is 1.17–1.63 per α at r = 32. This is an exploratory observation from a score that fails the rule, seen after the fact. It is a candidate for the WP3 mean-δ control (is it reshaping or context dependence?), not a result.
+
 ## Data
 
 `python experiments/alignment_tax/prepare_data.py` builds `data/` deterministically (seed 20261216); a rebuild reproduces the file hashes in `data/manifest.json`. The splits are frozen: do not re-draw them after seeing results.

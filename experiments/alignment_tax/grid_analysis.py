@@ -37,7 +37,8 @@ from grid import Condition
 from grid_report import assemble, check_stage1
 from report_common import AQUA, BLUE, GRID, INK_2, ORANGE, RAMP, behavior_score
 from recurrent_steering.selectivity import (
-    Curve, Floor, Interval, Reference, bootstrap, bootstrap_trend, convert, forgetting_curve, mean_log_s,
+    Curve, Floor, Interval, Reference, bootstrap, bootstrap_both, bootstrap_trend, convert, forgetting_curve, gain,
+    mean_log_s,
 )
 
 HERE = Path(__file__).resolve().parent
@@ -221,6 +222,50 @@ def analyze(data: Data, passing: dict, loss_budget: float, draws: int) -> dict:
     return report
 
 
+# ---------------------------------------------------------------- gain at matched damage (follow-up WP0b)
+
+
+def gain_point(data: Data, c: Condition) -> dict:
+    """One run's S and G = ΔB ÷ reference ΔB at α_C, on its own depth's calibration."""
+    b, dc = data.runs[c]
+    curves, floor = data.reference[c.depth].curves(), data.floor[c.depth]
+    p = convert(*curves, float(b.mean()), float(dc.mean()), floor)
+    return dict(**asdict(c), mean_delta_b=float(b.mean()), mean_delta_c=float(dc.mean()),
+                alpha_b=_finite(p.alpha_b), alpha_c=_finite(p.alpha_c), s=_finite(p.s),
+                g=_finite(gain(*curves, float(b.mean()), float(dc.mean()), floor)))
+
+
+def gain_group(data: Data, conds: list[Condition], draws: int, seed: int) -> dict:
+    """Mean log S and mean log G over a condition's α values, from one shared bootstrap draw.
+
+    The seeds match ``group``, so the S intervals equal those in report-stage2.json."""
+    depth = conds[0].depth
+    both = bootstrap_both(data.reference[depth], [data.runs[c] for c in conds], data.floor[depth],
+                          draws=draws, seed=seed)
+    pts = [gain_point(data, c) for c in conds]
+    return dict(s_alphas_defined=[p["alpha"] for p in pts if p["s"] is not None],
+                g_alphas_defined=[p["alpha"] for p in pts if p["g"] is not None and p["g"] > 0],
+                s=interval(both["s"]), g=interval(both["g"]))
+
+
+def gain_report(data: Data, passing: dict, draws: int) -> dict:
+    """G for every stage-2 run, and S and G per one-shot n and persistent r.
+
+    G does not invert the ΔB curve, so it is defined where that curve is too flat
+    for α_B; there it has little power. Reported next to S, never instead of it."""
+    stage2 = [c for c in data.runs if c.mode in ("one_shot", "persistent")]
+    return dict(
+        note="G = run's mean ΔB ÷ reference ΔB at the run's α_C (follow-up WP0b). Defined where α_C is; "
+             "low power where the reference ΔB curve is flat.",
+        depths_passing_rule=passing,
+        points=[gain_point(data, c) for c in sorted(stage2, key=lambda c: (c.mode, c.vector, c.depth, c.n, c.alpha))],
+        one_shot={n: gain_group(data, learned(data, "one_shot", n=n), draws, seed=n) for n in data.cfg["one_shot_n"]},
+        persistent={r: gain_group(data, learned(data, "persistent", depth=r), draws, seed=1000 + r)
+                    for r in data.cfg["depths"]},
+        draws=draws,
+    )
+
+
 # ---------------------------------------------------------------- figures
 
 
@@ -362,14 +407,34 @@ def summary(report: dict) -> str:
     return "\n".join(lines)
 
 
+def gain_summary(report: dict) -> str:
+    def one(x):
+        if x["s"] is None:
+            return "undefined".ljust(22)
+        ci = f" [{np.exp(x['low']):.2f}, {np.exp(x['high']):.2f}]" if x["low"] is not None else ""
+        return f"{x['s']:.2f}{ci}".ljust(22)
+
+    lines = [f"{'':>16} {'S (95% CI)':<22} {'G (95% CI)':<22}"]
+    lines += [f"one-shot n = {n:>2}: {one(g['s'])} {one(g['g'])}" for n, g in report["one_shot"].items()]
+    lines += [f"persistent r = {r:>2}: {one(g['s'])} {one(g['g'])}" for r, g in report["persistent"].items()]
+    return "\n".join(lines)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("run", type=Path)
     parser.add_argument("--token-sets", type=Path, default=HERE / "sentiment_word_sets.json")
     parser.add_argument("--loss-budget", type=float, default=0.1)
     parser.add_argument("--draws", type=int, default=2000)
+    parser.add_argument("--gain", action="store_true",
+                        help="write report-stage2-gain.json (S and G per run and group) instead of the main report")
     args = parser.parse_args()
     data, passing = load(args.run, json.loads(args.token_sets.read_text()))
+    if args.gain:
+        report = gain_report(data, passing, args.draws)
+        (args.run / "report-stage2-gain.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
+        print(gain_summary(report))
+        return
     report = analyze(data, passing, args.loss_budget, args.draws)
     (args.run / "report-stage2.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
     figures(args.run, data, report)

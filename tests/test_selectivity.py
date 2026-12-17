@@ -11,7 +11,8 @@ import unittest
 import numpy as np
 
 from recurrent_steering.selectivity import (
-    Curve, Floor, Reference, bootstrap, bootstrap_trend, convert, forgetting_curve, isotonic,
+    Curve, Floor, Reference, bootstrap, bootstrap_both, bootstrap_trend, convert, forgetting_curve, gain, isotonic,
+    mean_log_g,
 )
 
 ALPHAS = np.geomspace(0.5, 8, 8)
@@ -160,6 +161,53 @@ class BootstrapTests(unittest.TestCase):
         for n, point in curve.items():
             self.assertTrue(np.isnan(point.alpha_b))  # a random direction does not steer
             self.assertAlmostEqual(point.alpha_c, 4 / n, places=9)
+
+
+class GainTests(unittest.TestCase):
+    """G = run's ΔB ÷ reference ΔB at the run's α_C (WP0b)."""
+
+    def test_shrunken_reference_gives_g_equal_one(self):
+        for b_power in (1.0, 0.7):
+            reference, run = make(b_power=b_power)
+            curves = reference.curves()
+            for alpha in (0.7, 1.9, 4.4):
+                b, c = run(alpha, alpha)
+                self.assertAlmostEqual(gain(*curves, b.mean(), c.mean()), 1.0, places=9)
+
+    def test_selective_run(self):
+        # ΔB ∝ α_B^k, so the reference at α_C gives (α_C / α_B)^k of the run's ΔB.
+        for b_power in (1.0, 0.7):
+            reference, run = make(b_power=b_power)
+            b, c = run(4, 2)
+            self.assertAlmostEqual(gain(*reference.curves(), b.mean(), c.mean()), 2 ** b_power, places=9)
+
+    def test_defined_where_b_curve_is_too_flat_to_invert(self):
+        rng = np.random.default_rng(1)
+        b_i, c_i = rng.gamma(4, 0.25, 100), rng.gamma(4, 0.25, 100)
+        f = lambda a: np.tanh(a / 1.5)
+        reference = Reference(ALPHAS, np.stack([b_i * f(a) for a in ALPHAS]), np.stack([c_i * a ** 2 for a in ALPHAS]))
+        curves, floor = reference.curves(), Floor(0, 0, min_elasticity=0.5)
+        b, c = b_i * f(6.0), c_i * 36
+        self.assertTrue(np.isnan(convert(*curves, b.mean(), c.mean(), floor).alpha_b))
+        # tanh is not a power law, so evaluating it between grid points is biased slightly.
+        self.assertAlmostEqual(gain(*curves, b.mean(), c.mean(), floor), 1.0, delta=0.01)
+
+    def test_undefined_when_damage_is_below_the_floor(self):
+        reference, run = make()
+        b, c = run(1, 1)
+        self.assertTrue(np.isnan(gain(*reference.curves(), b.mean(), c.mean(), Floor(0, c.mean() + 1))))
+        self.assertTrue(np.isnan(gain(*reference.curves(), b.mean(), 1e3)))   # out of the ΔC range
+
+    def test_bootstrap_shares_the_draw_with_s(self):
+        reference, run = make(noise=0.3, seed=2)
+        floor = Floor(0.05, 0.05)
+        runs = [run(a, a) for a in (1.5, 3, 5)]
+        both = bootstrap_both(reference, runs, floor, draws=200)
+        self.assertEqual(both["s"], bootstrap(reference, runs, floor, draws=200))
+        self.assertFalse(both["g"].excludes_zero, both["g"])
+        self.assertAlmostEqual(both["g"].estimate, mean_log_g(reference, runs, floor))
+        selective = bootstrap_both(reference, [run(2 * a, a) for a in (1.5, 2, 3)], floor, draws=200)
+        self.assertTrue(selective["g"].excludes_zero and selective["g"].low > 0, selective["g"])
 
 
 if __name__ == "__main__":
