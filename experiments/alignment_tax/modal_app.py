@@ -50,6 +50,7 @@ image = (
     .add_local_file(HERE / "grid.py", "/root/project/grid.py")
     .add_local_file(HERE / "arc.py", "/root/project/arc.py")
     .add_local_file(HERE / "sentiment_check.py", "/root/project/sentiment_check.py")
+    .add_local_file(HERE / "diagnostics.py", "/root/project/diagnostics.py")
     .add_local_dir(HERE / "data", "/root/project/data")
 )
 app = modal.App("huginn-alignment-tax", image=image)
@@ -187,3 +188,32 @@ def run_pilot(run_name: str = "pilot-v1", behavior: str = "refusal"):
 
     print(json.dumps(pilot.remote(run_name, behavior), indent=2))
 
+
+
+@app.function(gpu="L4", timeout=2 * 3600, volumes={str(VOL): volume})
+def diagnostics_part(run_name: str, part: int, config: str = "sentiment") -> dict:
+    """One part of the follow-up WP3a state diagnostics (see diagnostics.py)."""
+    from recurrent_steering.model import load_model
+    import diagnostics as job
+
+    cfg = job.CONFIGS_DIAG[config]
+    spec = job.parts(cfg)[part]
+    if (VOL / "results" / run_name / f"{spec['name']}.json").exists():
+        return {"part": part, "name": spec["name"], "skipped": "already complete"}
+    model, tokenizer = load_model("cuda:0", "bfloat16")
+    summary = job.run(model, tokenizer, Path("/root/project/data"), VOL / "results", run_name, part, cfg)
+    volume.commit()
+    return summary
+
+
+@app.local_entrypoint()
+def run_diagnostics(run_name: str = "diag-v1", config: str = "sentiment"):
+    import sys
+
+    sys.path[:0] = [str(HERE), str(ROOT)]
+    from diagnostics import CONFIGS_DIAG, parts
+
+    n = len(parts(CONFIGS_DIAG[config]))
+    print(f"{run_name} ({config}): {n} parts", flush=True)
+    for summary in diagnostics_part.map([run_name] * n, range(n), [config] * n, return_exceptions=True):
+        print(summary, flush=True)

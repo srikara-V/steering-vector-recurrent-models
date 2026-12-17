@@ -455,6 +455,27 @@ python experiments/alignment_tax/window_analysis.py experiments/alignment_tax/re
 
 **Cost estimate.** Per passage batch: 32 unsteered iterations, 198 window iterations (k < 32) and six persistent passes to r = 64 (378 iterations), about 610 iterations against about 850 in `grid-v1` stage 2, plus 105 readouts against 78. From `grid-v1`'s measured costs (0.022 s per passage-iteration, 0.026 s per readout) about 16 s per passage, about 2.2 L4-hours in all, about 20 minutes of wall clock on ten GPUs.
 
+### WP3a: state diagnostics, sentiment (settings frozen 2026-12-17, before the run)
+
+Motivation: the one-shot result (steering forgotten in a few iterations, damage more slowly), WP2's question (why damage adds less than linearly) and S > 1 under any score (is it context dependence?) are all claims about the final state that no run has looked at directly.
+
+`diagnostics.py` (`modal_app.py::run_diagnostics --run-name diag-v1`), r = 32, seed 0 (the grid's seed keys, so the unsteered states equal `grid-v1`'s), the 200 behavior prompts and the first 64 passages. δ = steered − unsteered final state before `ln_f`, for:
+
+- reference, learned α = 0.1, 0.2, 0.4;
+- one-shot n = 1, 2, 3, 4, 6, 8 at α = 0.2 and 0.8, learned and random;
+- persistent α = 0.1 and 0.2, learned and random;
+- for the sum comparison, the learned one-shot at every n = 0 … 31 at α = 0.2 (n = 0 is the reference).
+
+Saved: per item (mean over real token positions, and for prompts at the last token) ‖δ‖, the component along v̂_32, the norm of the rest, and the same split along the random direction's row 32, all ÷ 76.37; per condition and item kind the mean δ (a 5,280-vector); for the α = 0.2 kicks, per item the cosine and norm ratio of δ(persistent) against Σ_n δ(one-shot n), the along-v̂ and orthogonal parts of both, the root-sum-of-squares of the kicks' orthogonal norms, and the mean cosine matrix between the kicks' orthogonal parts. The same job computes δ̄ for WP3b: the mean persistent δ (learned, α = 0.2, the α with the largest persistent S at r = 32 in `grid-v1`) over every token position of the 240 **pilot-split** prompts, seeds 0 and 1, saved as `meandelta.safetensors`.
+
+**Expectations** (from the paper's reading; no pass/fail, these are measurements):
+
+1. The along-v̂ part of a one-shot δ falls by about half per free iteration, the orthogonal part more slowly, and the random direction's remainder behaves like the learned one's orthogonal part.
+2. If the cosines between the orthogonal parts of kicks at different n are well below 1, their leftovers point in different directions and add like a root-sum-of-squares, which would explain WP2's damage puzzle. Persistent δ against Σ_n δ_n: cosine and norm ratio.
+3. Context dependence: the ratio of the mean along-v̂ shift at the last token of behavior prompts to the mean along-v̂ shift on passages. It is exactly 1 for the reference. Reported with a bootstrap CI (prompts and passages resampled) for the one-shot and persistent runs.
+
+Cost: about 780 iterations per passage batch at 0.022 s per passage-iteration: about 0.6 L4-hours with the prompts and δ̄, about 12 minutes of wall clock on six GPUs.
+
 ## Data
 
 `python experiments/alignment_tax/prepare_data.py` builds `data/` deterministically (seed 20261216); a rebuild reproduces the file hashes in `data/manifest.json`. The splits are frozen: do not re-draw them after seeing results.
