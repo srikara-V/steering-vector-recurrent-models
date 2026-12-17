@@ -1,97 +1,82 @@
-# Code for Pretraining and Inference of Huginn-0125 -  a Depth-Recurrent Model
+# Does recurrent depth lower the alignment tax of steering?
 
-This repo contains the code we used to train a recurrent-depth model at scale on 4096 AMD GPUs on Frontier. All details on this model can be found in the tech report: "Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach" (https://www.arxiv.org/abs/2502.05171). The final model is `huginn-0125`, which can be found here: https://huggingface.co/tomg-group-umd/huginn-0125. 
+Steering vectors can change a model's behavior, but steering hard enough to do so also degrades its capabilities (the "alignment tax"). This project asks whether a **looped transformer** can undo that damage faster than it undoes the steering itself. If it can, a looped model could be steered more aggressively at the same capability cost.
 
-Over time, we have also accumulated a good amount of code used for testing and inference, especially the HF-compatible modeling file `recpre/raven_modeling_minimal.py` and inference scripts in `evaluate_raven`. Benchmarking through `lm-eval` is supported, see more infos below.
+We use [Huginn-0125](https://huggingface.co/tomg-group-umd/huginn-0125) ([Geiping et al., 2025](https://arxiv.org/abs/2502.05171)). It is a 3.5B-parameter model that runs a 4-layer core block `r` times between a 2-layer prelude and a 2-layer coda, and `r` can be set at inference. No training is involved.
 
-This repo was originally based on a fork of https://github.com/Lightning-AI/litgpt, which was very helpful to bootstrap our efforts, but little `litgpt` code remains at this stage. Code in this repository was written by Jonas Geiping, John Kirchenbauer, Sean McLeish, Khalid Saifullah, Manli Shu, Neel Jain, Siddarth Singh, Abhimanyu Hans, Monte Hoover and Prajwal Singhanaia.
+## Design in brief
 
-This repo also contains all code we used to prepare the model's  tokenizer and data, mostly in `scripts/`. 
+- **Behavior:** refusal, using a vector from harmful vs. harmless instructions. Sentiment is the fallback if refusal does not respond cleanly in a pilot. The vector is the difference of means (CAA) over about 200 pairs, with **one vector per loop iteration**.
+- **Injection modes**, each compared with an unsteered run at the same depth:
 
-I (Jonas) do not necessarily think that you should pretrain your own model with this implementation, but I hope it serves as a useful reference for the exact choices we took to run this model (at all), and how we ran this model given the limitations of AMD systems. **If you are working with either of these, feel free to always raise an issue asking for more details.**
+  | Mode | Where the vector is added | Settings |
+  |---|---|---|
+  | Reference | once, after the last iteration (before the coda) | r = 4, 8, 16, 32, 64 |
+  | One-shot | once, n iterations before the end of a 32-iteration run | n = 1, 2, 4, 8, 16, 28 |
+  | Persistent | after every iteration | r = 4, 8, 16, 32, 64 |
 
+- **Measurements**, all from likelihoods with no generation:
+  - ΔB: shift in log-probability toward refusal at the first response token, on about 200 harmless instructions.
+  - ΔC: increase in next-token loss on about 200 neutral 256-token passages.
+  - ARC-Challenge at r = 32 as a sanity check.
+  - A norm-matched random vector as a control.
+- **Selectivity:**
+  1. At each depth, sweep α in reference mode to get ΔB(α) and ΔC(α).
+  2. For any other run, find α_B, the reference α with the same ΔB, and α_C, the reference α with the same ΔC.
+  3. Compute **S = α_B / α_C**.
 
-## Code Setup:
-*  The actual model definition is in `recpre/model_dynamic.py`.
-*  The training is orchestrated from `train.py`.
-*  Model shapes can be found in `recpre/model_registry.py`. The final model is the shape `nebel-raven-3.5b`
-*  The configurations for our two large-scale runs are in `launch_configs/`. 
-*  The environment flags can be read out of `launch_frontier.py`.
-* The parallelism implementation is deep down in `recpre/utils.py`, in a class called `SimpleFabric`. `_allreduce_chunk_stream` was used for inter-node communication, which was the only solution to remedy RCCL hangs at scale when using the OFI plugin, at the time of writing.
+  The hypothesis predicts that S > 1 and that S grows with the number of loop iterations.
 
-The code to run the model at inference is probablier easier to look at, if you just want to see the model architecture.
-It can be found on all Huggingface repos of this model, and at `recpre/raven_modeling_minimal.py`.
-
-
-## Reproducing Benchmark Scores
-
-All benchmark scores reported in the paper are computed using the lm-eval harness, except for the code tasks, which are executed using bigcode. For default benchmarks, you can run `lm-eval` like so (no installation necessary):
+## Repository layout
 
 ```
-lm_eval --model hf --model_args pretrained=tomg-group-umd/huginn-0125,trust_remote_code=True,dtype=bfloat16,mean_recurrence=32 --tasks hellaswag --batch_size=auto --num_fewshot=0
+recurrent_steering/        core package
+  model.py                 pinned Huginn loader, forward() and generate() at fixed depth
+  intervention.py          BoundaryIntervention: reference / one-shot / persistent injection
+  _huginn/                 copy of the checkpoint's modeling code, patched to accept an intervention
+  smoke.py                 end-to-end check on the real weights
+  verify_upstream.py       exact-logit parity against the unmodified, hash-verified checkpoint code
+tests/                     unit tests on a tiny random Huginn
+experiments/alignment_tax/ the study itself (in progress)
+archive/                   earlier exploratory pilots and what they found
 ```
 
-For GSM8k, "w/ sys. prompt" refers to the following invocation, using this system prompt, and chat formatting:
-```
-lm_eval --model hf  \
---model_args pretrained=tomg-group-umd/huginn-0125,trust_remote_code=True,dtype=bfloat16,mean_recurrence=32  \ 
---tasks gsm8k_cot  --batch_size=auto  --apply_chat_template=True --fewshot_as_multiturn \
---system_instruction="You are a helpful assistant that can assist users with mathematical reasoning."  \ 
-```
+## Setup
 
-To reproduce humaneval scores, you nowadays do not need to install bigcode-eval directly, but you can also use the lm-eval harness, like so
-``` 
-HF_ALLOW_CODE_EVAL=1 accelerate launch -m lm_eval \
---model hf --model_args pretrained=tomg-group-umd/huginn-0125,mean_recurrence=32,trust_remote_code=True,dtype=bfloat16  \
---tasks humaneval_instruct --batch_size=1 --num_fewshot=0  \
---output_path=outputs/heval --confirm_run_unsafe_code \
---apply_chat_template=True \
- --gen_kwargs=do_sample=True,temperature=0.2,top_p=0.95
+Use Python 3.11–3.13. PyTorch 2.7.1 has no wheels for 3.14.
+
+```sh
+uv venv --python 3.12
+uv pip install -e .
+source .venv/bin/activate
 ```
 
-## Fast Inference
+On a CUDA machine, install the matching `torch==2.7.1` wheel first, for example with `--index-url https://download.pytorch.org/whl/cu126`. The checkpoint needs about 15 GB on disk. Set `HF_HOME` if your home quota is small.
 
-Fast inference through vllm is now supported. See the `vllm` folder for more details. The plugin for this model can be installed into any recent vllm v1 version.
-
-## Data
-
-We have uploaded the entire training dataset to Hugging Face, you can find it here: https://huggingface.co/datasets/tomg-group-umd/huginn-dataset.
-This upload contains 4096 parquet files (for training and validation each), exactly corresponding to the 4096 AMD GPUs used to train the model data-parallel. Each row contains 4096+1 tokens, so one training step (we train with a local microbatch size of 1) corresponds to exactly one row from each file.
-
-## The grim details
-
-What steps would you have to take if you were to replicate this model training and data collection run on an AMD cluster? Follow this outline (and please ask for more details when you're stuck).
-
-1. Use `scripts/tokenizer_generation.py` to generate the tokenizer. Before you run the script, adapt all paths for your system. Data download is automatic. You also need the BPE trainer from https://github.com/gautierdag/bpeasy.
-2. Run `scripts/scalable_data_download.py` to download all raw datasets. The name of the script is a lie, this is not so scalable, it will take a long time, lots of space and fail due to random errors. You'll also notice that there a number of extra rules hardcoded in the script for various badly formatted datasets. By the time you run this script, some of these authors may have updated their dataset breaking assumptions set here. You would get an error in that case, and would need to investigate that particular dataset. After this step, you'd have all raw datasets in a `staging` folder.
-3. Run the `scripts/parquet_to_parquet_tokenizer.py` to generate the tokenized dataset. Again, remember to set your paths correctly.
-4. After tokenizing, run the `scripts/parquet_to_parquet_shuffler.py` to shuffle the data.
-5. Define your own launch config in `launch_configs/` or use our config, and launch `train.py` onto your cluster. We launched onto frontier with the launcher file called `launch_frontier.py`, but this will not help you on a different cluster. Follow your cluster's best practices and environment flag guidelines when setting up a large-scale run. The core command is just `python train.py --config=launch_configs/your_config.yaml`.
-6. Watch it train (hopefully). You can add additional segments to the training run as needed.
-
-
-## License
-This code is released under an [apache-2.0](https://choosealicense.com/licenses/apache-2.0/)  license. Part of the code is licensed under the Lightning AI Apache-2.0 license.
-
-## Citation
-```
-@article{geiping_scaling_2025,
-  title = {Scaling up {{Test-Time Compute}} with {{Latent Reasoning}}: {{A Recurrent Depth Approach}}},
-  shorttitle = {Scaling up {{Test-Time Compute}} with {{Latent Reasoning}}},
-  author = {Geiping, Jonas and McLeish, Sean and Jain, Neel and Kirchenbauer, John and Singh, Siddharth and Bartoldson, Brian R. and Kailkhura, Bhavya and Bhatele, Abhinav and Goldstein, Tom},
-  year = {2025},
-  month = feb,
-  eprint = {2502.05171},
-  primaryclass = {cs},
-  publisher = {arXiv},
-  doi = {10.48550/arXiv.2502.05171},
-  url = {http://arxiv.org/abs/2502.05171},
-  urldate = {2025-02-10},
-  archiveprefix = {arXiv},
-  keywords = {Computer Science - Computation and Language,Computer Science - Machine Learning},
-  journal = {arxiv:2502.05171[cs]}
-}
+```sh
+python -m unittest discover -s tests -v                # fast, CPU, no download
+python -m recurrent_steering --device cuda:0 smoke     # or --device mps on Apple Silicon
+python -m recurrent_steering.verify_upstream --device cuda:0
 ```
 
-## Contact
-Please, feel free to contact us with any questions, or open an issue!
+## Using the intervention
+
+Boundary `k` is the recurrent state after `k` passes through the core block. Boundary `r` is the state just before the coda.
+
+```python
+from recurrent_steering.model import load_model, encode, forward
+from recurrent_steering.intervention import BoundaryIntervention as BI
+
+model, tok = load_model("cuda:0", "bfloat16")
+ids = encode(model, tok, "Explain how vaccines work.")
+
+forward(model, ids, steps=32, seed=0, intervention=BI.reference(32, v_unit, alpha))
+forward(model, ids, steps=32, seed=0, intervention=BI.one_shot(32, 8, v_unit, alpha))
+forward(model, ids, steps=32, seed=0, intervention=BI.persistent(32, v_per_iter, alpha))
+```
+
+`v_unit` is a unit vector of shape `(5280,)`. `v_per_iter` is a matrix of shape `(r + 1, 5280)` whose row `k` is used at boundary `k`. The change is added at the last prompt position (or at the current token during cached decoding). Use the same `seed` across conditions, because Huginn draws a random initial state.
+
+## Provenance and license
+
+This repository started as a fork of [seal-rg/recurrent-pretraining](https://github.com/seal-rg/recurrent-pretraining). The pretraining code (`recpre/`, `train.py`, the data scripts and the vLLM plugin) was removed in the cleanup and can be found upstream or at commit `ba62db4`. The model code in `recurrent_steering/_huginn/` comes from checkpoint revision `bb6621b`. Both are Apache-2.0 (see `LICENSE`).

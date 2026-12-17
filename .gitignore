@@ -1,52 +1,23 @@
-__pycache__
-.idea
+# Python
+__pycache__/
+*.egg-info/
+build/
+.venv/
+
+# Editors / OS
+.idea/
+.vscode/
 .DS_Store
-*.egg-info
-build
-.venv
-.vscode
 
-# data
-data
-datasets
-!recpre/data
-!tests/data
-checkpoints
-out
-output
-outputs
-log
-wandb
-events.out.tfevents*
-results
-
-tests/reference_models
-
-# umd artifact paths
-slurm_logs/
-# logs/
-checkpoints/
-
-jwk_scratch/ahans/*
-mia_outputs/
-data_extraction_outputs/
-mem_output/
-launch_scripts/ahans/archive
-
-# ignore triton benchmark runs
-*.html
-*.csv
-*.png
-# ignore traces
-*.trace.pickle
-*.ods#
-
-evaluate_raven/huginn_raven_test_upload
-huginn_raven_test_upload/
-
-*.pth
-*.safetensors
+# Run outputs: keep large artifacts out of git (store on Modal / the cluster instead)
+results/
+outputs/
+wandb/
 *.log
-*.pdf
+*.safetensors
+*.pt
+*.pth
+*.parquet
 
-INSTRUCTIONS.md
+# Documents
+*.pdf
