@@ -258,7 +258,7 @@ def run(model, tokenizer, data: Path, results: Path, run_name: str, part: int, c
         tensors["delta_bar"] = torch.stack([tensors[f"delta_bar_seed{s}"] for s in cfg["meandelta_seeds"]]).mean(0)
         save_file(tensors, out / "meandelta.safetensors")
         meta = dict(counts={k: v for k, v in arrays.items() if k.startswith("count")},
-                    norm=float(tensors["delta_bar"].norm()), scale=scale)
+                    norm=float(tensors["delta_bar"].norm()))
     else:
         np.savez_compressed(out / f"{spec['name']}.npz", **arrays)
         meta = {}
