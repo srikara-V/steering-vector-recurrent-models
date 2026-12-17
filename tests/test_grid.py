@@ -29,7 +29,9 @@ TINY = dict(grid.CONFIG, depths=[2, 4, 6], reference_alphas=[0.1, 0.3, 0.9], one
             persistent_alphas=[0.1, 0.3], persistent_random_alphas=[0.3], prompt_batch=2, passage_batch=2,
             passage_chunks=2, rule_max_alpha=0.9, rule_random_max_alpha=0.3)
 TINY_WINDOW = dict(grid.window_config(TINY, [0.2, 0.5], [0.5], "tiny", [0.3]), window_depth=4, window_k=[1, 2, 4])
-SCALE, CANDIDATES = 1.7, [3, 5, 7, 9]
+TINY_EMBED = grid.embed_config(TINY, "tiny", "tiny-e", None, [0.2, 0.5], [0.5], [0.3], check_depth=4,
+                               item_limit=dict(prompts=5))
+SCALE, CANDIDATES, EMBED_SCALE = 1.7, [3, 5, 7, 9], 2.3
 
 
 def tiny_model():
@@ -53,13 +55,16 @@ class GridTests(unittest.TestCase):
         }
         cls.counts = {k: len(v) for k, v in cls.items.items()}
         learned = torch.nn.functional.normalize(torch.randn(7, 16, generator=g), dim=1)
-        cls.directions = {"learned": learned, "random": grid.matched_random(learned, 501)}
+        cls.directions = {"learned": learned, "random": grid.matched_random(learned, 501),
+                          "learned_e": torch.nn.functional.normalize(torch.randn(16, generator=g), dim=0),
+                          "random_e": torch.nn.functional.normalize(torch.randn(16, generator=g), dim=0)}
 
     def run_stage(self, stage, cfg):
         out = {}
-        for spec in grid.parts(stage, self.counts, cfg):
+        counts = {k: min(n, cfg.get("item_limit", {}).get(k, n)) for k, n in self.counts.items()}
+        for spec in grid.parts(stage, counts, cfg):
             values, _ = grid.run_part(self.model, self.items, spec, self.directions, SCALE, CANDIDATES, cfg,
-                                      log=lambda s: None)
+                                      log=lambda s: None, embed_scale=EMBED_SCALE)
             out[spec["name"]] = (spec, values)
         return out
 
@@ -115,8 +120,22 @@ class GridTests(unittest.TestCase):
         self.assertEqual(window["check_reference_alphas"], [0.05024, 0.10841, 0.23392])
         self.assertFalse(any(k.startswith(("one_shot", "persistent")) for k in window))
 
+    def test_embed_config(self):
+        conds = grid.conditions(2, TINY_EMBED)
+        self.assertEqual(len(conds), 3 * 3 + 1)
+        self.assertEqual({c.start for c in conds}, {0, 4})
+        self.assertEqual(sum(c.mode == "embed" and c.vector == "random_e" for c in conds), 3)
+        pilot = grid.CONFIGS["embed-pilot"]
+        self.assertEqual(len(grid.conditions(2, pilot)), 12 * 5 + 3)
+        self.assertFalse(any(k.startswith(("one_shot", "persistent")) for k in pilot))
+        data = Path(__file__).resolve().parents[1] / "experiments" / "alignment_tax" / "data"
+        self.assertEqual(grid.item_counts(data, pilot), {"prompts": 48, "passages": 24})
+        specs = grid.parts(2, grid.item_counts(data, pilot), pilot)
+        self.assertEqual([(s["kind"], s["items"]) for s in specs],
+                         [("prompts", [0, 48]), ("passages", [0, 8]), ("passages", [8, 16]), ("passages", [16, 24])])
+
     def test_every_readout_matches_the_full_forward(self):
-        for stage, cfg in ((1, TINY), (2, TINY), (2, TINY_WINDOW)):
+        for stage, cfg in ((1, TINY), (2, TINY), (2, TINY_WINDOW), (2, TINY_EMBED)):
             conds = grid.conditions(stage, cfg)
             for spec, values in self.run_stage(stage, cfg).values():
                 kind, size = spec["kind"], TINY[f"{spec['kind'][:-1]}_batch"]
@@ -132,6 +151,14 @@ class GridTests(unittest.TestCase):
 
     @torch.inference_mode()
     def full(self, ids, last, kind, seed, c):
+        if c.mode == "embed":   # add the vector to the last prelude block's output, every position
+            u = self.directions[c.vector] * (c.alpha * EMBED_SCALE)
+            hook = self.model.transformer.prelude[-1].register_forward_hook(
+                lambda module, args, out: (out.float() + u).to(out.dtype))
+            try:
+                return self.full(ids, last, kind, seed, grid.Condition("none", c.depth))
+            finally:
+                hook.remove()
         d = self.directions.get(c.vector)
         control = {"none": lambda: None,
                    "reference": lambda: BI.reference(c.depth, d, c.alpha, scale=SCALE),

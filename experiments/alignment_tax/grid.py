@@ -31,8 +31,8 @@ import numpy as np
 import torch
 from safetensors.torch import load_file
 
-from common import behavior_data, encode_row, passage_nll, prompt_batches, read_jsonl, seed_for
-from recurrent_steering.fast import decode, persistent_states, prefix, resume
+from common import behavior_data, encode_row, passage_nll, prompt_batches, random_units, read_jsonl, seed_for
+from recurrent_steering.fast import decode, embed_states, persistent_states, prefix, resume
 from recurrent_steering.intervention import BoundaryIntervention as BI
 from recurrent_steering.model import metadata
 
@@ -110,7 +110,34 @@ MEANDELTA_CONFIG = meandelta_config(
     CONFIG, "grid-v1", "diag-v1", "e05218dc7f881bbba012f8eff969cb724f190a83c0ad86db8165f1b2fef4bd3b",
     delta_norm=26.570948, scale=76.36911)
 
-CONFIGS = {"sentiment": CONFIG, "refusal": REFUSAL_CONFIG, "window": WINDOW_CONFIG, "meandelta": MEANDELTA_CONFIG}
+def embed_config(base: dict, calibration_run: str, embed_run: str, embed_sha256: str | None,
+                 alphas: list[float], random_alphas: list[float], check_reference_alphas: list[float] | None = None,
+                 check_depth: int = 32, **overrides) -> dict:
+    """Follow-up WP4: a fixed vector added to the prelude output e at every depth, stage 2 only,
+    on the calibration (stage 1) of ``calibration_run``.
+
+    The direction is ``u_unit`` in results/<embed_run>/embed_vectors.safetensors (a CAA vector
+    in e-space, embed.py); α is ‖added vector‖ ÷ the mean ‖e‖ stored there. ``random_e`` is a
+    uniformly random unit vector. ``embed_sha256`` freezes the vector file (None: the pilot,
+    which extracts it). Three learned reference runs at r = 32 check the reproduction.
+    ``overrides`` (the pilot): ``seeds``, ``passage_chunks`` and ``item_limit``.
+    """
+    cfg = {k: v for k, v in base.items() if not k.startswith(("one_shot", "persistent"))}
+    return dict(cfg, calibration_run=calibration_run, embed=dict(run=embed_run, sha256=embed_sha256),
+                embed_alphas=list(alphas), embed_random_alphas=list(random_alphas),
+                check_depth=check_depth,
+                check_reference_alphas=check_reference_alphas or [base["reference_alphas"][i] for i in (6, 8, 10)],
+                **overrides)
+
+
+# WP4 pilot for sentiment: extraction (embed.py) and a wide α sweep on the first 48 prompts and
+# 24 passages, seed 0, to find the usable range before the main sweep is frozen.
+EMBED_PILOT_CONFIG = embed_config(
+    CONFIG, "grid-v1", "embed-pilot-v1", None, np.geomspace(0.01, 2.56, 9).round(5).tolist(), [0.04, 0.32, 2.56],
+    seeds=[0], passage_chunks=3, item_limit=dict(prompts=48, passages=24))
+
+CONFIGS = {"sentiment": CONFIG, "refusal": REFUSAL_CONFIG, "window": WINDOW_CONFIG, "meandelta": MEANDELTA_CONFIG,
+           "embed-pilot": EMBED_PILOT_CONFIG}
 
 SEED_KEYS = {"prompts": "eval", "passages": "passage"}  # the pilot's sweep keys
 
@@ -118,9 +145,9 @@ SEED_KEYS = {"prompts": "eval", "passages": "passage"}  # the pilot's sweep keys
 @dataclass(frozen=True)
 class Condition:
     mode: str                # "none" (unsteered), "reference", "one_shot", "persistent",
-                             # or (follow-up WP2) "window" and "open_persistent"
+                             # (follow-up WP2) "window" and "open_persistent", (WP4) "embed"
     depth: int               # total iterations r
-    vector: str = "none"     # "learned", "random" or "none"
+    vector: str = "none"     # "learned", "random" or "none"; follow-ups "meandelta", "learned_e", "random_e"
     alpha: float = 0.0
     n: int = 0               # one-shot: free iterations after the addition
     k: int = 0               # window: number of boundaries, r − k + 1 … r
@@ -129,7 +156,7 @@ class Condition:
     def start(self) -> int:
         """The cached unsteered boundary the run resumes from."""
         return {"none": self.depth, "reference": self.depth, "one_shot": self.depth - self.n,
-                "persistent": 1, "open_persistent": 1, "window": self.depth - self.k + 1}[self.mode]
+                "persistent": 1, "open_persistent": 1, "window": self.depth - self.k + 1, "embed": 0}[self.mode]
 
     @property
     def from_persistent_pass(self) -> bool:
@@ -149,6 +176,11 @@ def conditions(stage: int, cfg=CONFIG) -> list[Condition]:
         r = cfg["meandelta_depth"]
         return ([Condition("reference", r, "meandelta", a) for a in cfg["meandelta_alphas"]]
                 + [Condition("reference", r, "learned", a) for a in cfg["check_reference_alphas"]])
+    if stage == 2 and "embed" in cfg:
+        out = [Condition("embed", d, vec, a)
+               for vec, alphas in (("learned_e", cfg["embed_alphas"]), ("random_e", cfg["embed_random_alphas"]))
+               for a in alphas for d in cfg["depths"]]
+        return out + [Condition("reference", cfg["check_depth"], "learned", a) for a in cfg["check_reference_alphas"]]
     if stage == 2 and "window_k" in cfg:
         r = cfg["window_depth"]
         out = [Condition("window", r, vec, a, k=k)
@@ -173,10 +205,13 @@ def conditions(stage: int, cfg=CONFIG) -> list[Condition]:
 
 
 def item_counts(data: Path, cfg=CONFIG) -> dict[str, int]:
+    """Items per kind; a config's ``item_limit`` (the WP4 pilot) keeps only the first ones."""
     def rows(path):
         return sum(1 for line in path.read_text().splitlines() if line.strip())
-    return {"prompts": rows(behavior_data(data, cfg) / "behavior_eval.jsonl"),
-            "passages": rows(data / "neutral_passages.jsonl")}
+    limit = cfg.get("item_limit", {})
+    counts = {"prompts": rows(behavior_data(data, cfg) / "behavior_eval.jsonl"),
+              "passages": rows(data / "neutral_passages.jsonl")}
+    return {k: min(n, limit.get(k, n)) for k, n in counts.items()}
 
 
 def parts(stage: int, counts: dict[str, int], cfg=CONFIG) -> list[dict]:
@@ -214,14 +249,19 @@ def load_items(model, tokenizer, data: Path, cfg=CONFIG) -> dict[str, list[list[
             "passages": [[bos] + r["token_ids"] for r in read_jsonl(data / "neutral_passages.jsonl")]}
 
 
-def final_states(model, p, conds: list[Condition], directions: dict, scale: float):
+def final_states(model, p, conds: list[Condition], directions: dict, scale: float, embed_scale: float = 1.0):
     """Yield (index, final state before ``ln_f``) for every condition, from one cached prefix.
 
     Persistent runs are grouped by (direction, α): one pass to the deepest depth
-    serves the shallower ones (``persistent_states``).
+    serves the shallower ones (``persistent_states``). So are runs that steer e
+    (``embed_states``, α in units of ``embed_scale``).
     """
     persistent: dict[tuple, list[int]] = {}
+    embed: dict[tuple, list[int]] = {}
     for i, c in enumerate(conds):
+        if c.mode == "embed":
+            embed.setdefault((c.vector, c.alpha), []).append(i)
+            continue
         if c.from_persistent_pass:
             persistent.setdefault((c.vector, c.alpha), []).append(i)
             continue
@@ -243,16 +283,20 @@ def final_states(model, p, conds: list[Condition], directions: dict, scale: floa
             states, open_states = persistent_states(model, p, closed, directions[vec], alpha, scale), {}
         for i in idx:
             yield i, (open_states if conds[i].mode == "open_persistent" else states)[conds[i].depth]
+    for (vec, alpha), idx in embed.items():
+        states = embed_states(model, p, [conds[i].depth for i in idx], directions[vec], alpha, embed_scale)
+        for i in idx:
+            yield i, states[conds[i].depth]
 
 
 @torch.inference_mode()
 def score_batch(model, ids, last, seed: int, conds: list[Condition], directions: dict, scale: float,
-                kind: str, candidates: torch.Tensor) -> torch.Tensor:
+                kind: str, candidates: torch.Tensor, embed_scale: float = 1.0) -> torch.Tensor:
     """[n_conditions, batch(, n_candidates)] readouts for one batch."""
     p = prefix(model, ids, seed, keep={c.start for c in conds})
     rows = torch.arange(ids.shape[0], device=ids.device)
     out: list = [None] * len(conds)
-    for i, state in final_states(model, p, conds, directions, scale):
+    for i, state in final_states(model, p, conds, directions, scale, embed_scale):
         logits = decode(model, state, p.freqs)
         if kind == "prompts":
             out[i] = torch.log_softmax(logits[rows, last], dim=-1)[:, candidates].cpu()
@@ -262,7 +306,7 @@ def score_batch(model, ids, last, seed: int, conds: list[Condition], directions:
 
 
 def run_part(model, items: dict, spec: dict, directions: dict, scale: float, candidates: list[int],
-             cfg=CONFIG, log=print) -> tuple[np.ndarray, list[float]]:
+             cfg=CONFIG, log=print, embed_scale: float = 1.0) -> tuple[np.ndarray, list[float]]:
     """Readouts [n_conditions, n_items(, n_candidates)] for one part, and seconds per batch."""
     conds = conditions(spec["stage"], cfg)
     kind = spec["kind"]
@@ -274,7 +318,7 @@ def run_part(model, items: dict, spec: dict, directions: dict, scale: float, can
         t0 = time.perf_counter()
         b += lo
         chunks.append(score_batch(model, ids, last, seed_for(SEED_KEYS[kind], spec["seed"], b),
-                                  conds, directions, scale, kind, cand))
+                                  conds, directions, scale, kind, cand, embed_scale))
         seconds.append(time.perf_counter() - t0)
         log(f"{spec['name']}: batch {b} of {lo}–{hi - 1}, {seconds[-1]:.1f}s")
     return torch.cat(chunks, dim=1).float().numpy(), seconds
@@ -291,6 +335,16 @@ def meandelta_direction(results: Path, cfg: dict) -> torch.Tensor:
     if abs(float(delta.norm()) - md["norm"]) > 1e-3 * md["norm"]:
         raise ValueError("δ̄ does not have the frozen norm")
     return delta / delta.norm()
+
+
+def embed_direction(results: Path, cfg: dict) -> tuple[torch.Tensor, float, str]:
+    """u_unit, the mean ‖e‖ and the file's sha256 (WP4); checked against a frozen hash if the config has one."""
+    path = results / cfg["embed"]["run"] / "embed_vectors.safetensors"
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if cfg["embed"]["sha256"] is not None and digest != cfg["embed"]["sha256"]:
+        raise ValueError(f"{path} has sha256 {digest}, not the frozen {cfg['embed']['sha256']}")
+    tensors = load_file(path)
+    return tensors["u_unit"].float(), float(tensors["e_norm"]), digest
 
 
 def write_config(out: Path, cfg: dict, candidates: list[int]) -> None:
@@ -327,11 +381,18 @@ def run(model, tokenizer, data: Path, results: Path, run_name: str, stage: int, 
                   "random": matched_random(learned, cfg["random_direction_seed"]).to(model.device)}
     if "meandelta" in cfg:
         directions["meandelta"] = meandelta_direction(results, cfg).to(model.device)
+    extra = {}
+    embed_scale = 1.0
+    if "embed" in cfg:
+        u, embed_scale, embed_digest = embed_direction(results, cfg)
+        directions["learned_e"] = u.to(model.device)
+        directions["random_e"] = random_units(u.shape[0], 1, cfg["random_direction_seed"])[0].to(model.device)
+        extra = dict(embed_scale=embed_scale, embed_sha256=embed_digest)
     scale = float(vectors["state_norm"][1:].mean())  # every state at k >= 1 has this norm (RMSNorm)
     t0 = time.perf_counter()
     values, seconds = run_part(model, load_items(model, tokenizer, data, cfg), spec, directions, scale,
-                               candidates, cfg, log=lambda s: print(s, flush=True))
+                               candidates, cfg, log=lambda s: print(s, flush=True), embed_scale=embed_scale)
     total = time.perf_counter() - t0
     save_part(out, spec, values, cfg, scale=scale, vectors_sha256=digest, model=metadata(model),
-              seconds=round(total, 1), batch_seconds=[round(s, 2) for s in seconds])
+              seconds=round(total, 1), batch_seconds=[round(s, 2) for s in seconds], **extra)
     return dict(part=part, name=spec["name"], shape=list(values.shape), seconds=round(total, 1))

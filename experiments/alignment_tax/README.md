@@ -614,6 +614,22 @@ The plain δ̄ is not only worse than persistent steering, it is worse than a pl
 
 **Exploratory, against the window.** The window k = 3 at α = 0.2 (WP2) has S = 1.16 (1.14–1.19), also far above the plain δ̄ (0.81). No new run; this is a comparison of reported numbers, not a paired test.
 
+### WP4: steering the prelude output e, sentiment (pilot settings frozen 2026-12-17, before the pilot)
+
+WP3b found context dependence, which is the brief's condition for WP4. The core's first layer is one linear map on [s, e] (the adapter: W_s s + W_e e), so a fixed push u on the prelude output e enters every iteration as W_e u. Unlike persistent steering, the direction is a CAA vector taken in e-space, there is no final push straight into the coda, and the vector is the same at every iteration. **Hypothesis (from the brief):** S rises with r while the loop is still absorbing the changed input.
+
+**Extraction** (`embed.py`, in the pilot job): e at the last token of the 400 sentiment extraction-split texts (the prelude is not recurrent: no seed, no depth); u = mean e(positive) − mean e(negative), u_unit = u/‖u‖. α for e is ‖added vector‖ ÷ the mean ‖e‖ over every real token position of the extraction and pilot splits, as the state norm is for the state. Saved as checks: the split-half cosine, the pilot-split AUROC of the projection on u_unit, and, through the adapter, the cosine of W_e u_unit with W_s v̂_r and the gains ‖W_e u_unit‖ and ‖W_s v̂_r‖. Output: `results/embed-pilot-v1/embed_vectors.safetensors`, `embed_extraction.json`.
+
+**Pilot sweep** (`grid.CONFIGS["embed-pilot"]`): u_unit added to e at every position, one pass to r = 64 per α read at r = 4, 8, 16, 32, 64 (`fast.embed_states`; `tests/test_fast.py` and `tests/test_grid.py` check it against a hook on the last prelude block in the full forward). Learned α_e = 0.01, 0.02, …, 2.56 (nine values, factor 2); a uniformly random e-direction (seed 501) at α_e = 0.04, 0.32, 2.56. Items: the first 48 behavior prompts and the first 24 passages, seed 0, the same per-batch starting states as `grid-v1`, so ΔB and ΔC are paired with `grid-v1` stage 1's unsteered runs. Three learned reference runs at r = 32 must reproduce `grid-v1` stage 1 exactly on these items. Run name `embed-pilot-v1`.
+
+**What the pilot decides** (rule fixed now): the main sweep's learned α_e values are the pilot grid points at which, at r = 32, the pilot's ΔB is above twice the `grid-v1` r = 32 floor (0.0067 nats) and ΔC is at most the ΔC of `grid-v1`'s learned reference at α = 0.74148 at r = 32 on the same items (so α_C stays well inside the calibrated range, which ends at 1.6), at most five of them, spread evenly in log α_e. The random e-direction gets the smallest and largest of them. If ΔB is not monotone in α_e at r = 32 over that range, or no grid point qualifies, WP4 stops with the pilot and is reported as such. Pilot S values are computed on the full `grid-v1` calibration for orientation only (one seed, a quarter of the items) and enter no decision. The main sweep's settings and pass criteria are frozen here before it runs.
+
+**Cost estimate.** Per passage batch, 32 unsteered iterations and twelve passes of 64 (800 iterations) plus 63 readouts: about 155 s per batch of 8 at `grid-v1`'s 0.022 s per passage-iteration; three such batches, the 48 prompts (about 0.13 of the passages' cost per item, from `grid-refusal-v1`) and a prelude-only extraction. About 0.2 L4-hours in the parts and 0.3 with model loading; about 6 minutes of wall clock on five GPUs. **Budget so far** (parts): WP1 3.48, WP2 2.22, WP3 0.67, together 6.4 L4-hours of the 10. If the main sweep follows the pilot, it is estimated at 1.6–1.8 L4-hours (five learned and two random α_e, seven passes of 64 per batch), which would bring the total to about 8.4.
+
+```sh
+modal run experiments/alignment_tax/modal_app.py::run_embed --run-name embed-pilot-v1 --config embed-pilot --extract
+```
+
 ## Data
 
 `python experiments/alignment_tax/prepare_data.py` builds `data/` deterministically (seed 20261216); a rebuild reproduces the file hashes in `data/manifest.json`. The splits are frozen: do not re-draw them after seeing results.
