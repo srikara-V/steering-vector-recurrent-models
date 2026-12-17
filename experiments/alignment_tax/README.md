@@ -396,6 +396,22 @@ python experiments/alignment_tax/grid_analysis.py experiments/alignment_tax/resu
 
 **Cost estimate.** Stage 1 as `grid-v1` (0.72 L4-hours): about 0.75 L4-hours, about 10 minutes of wall clock on ten GPUs. Stage 2 has one more persistent α pass per direction-α pair than `grid-v1` (7 against 6 passes to r = 64 per batch), so about 2.9 L4-hours against 2.7, about 25 minutes of wall clock. WP1 in all: about 3.7 L4-hours.
 
+#### Result (`grid-refusal-v1`, stage 1): r = 32 and 64 pass; r = 4, 8, 16 fail the above-floor clause
+
+0.69 L4-hours in the parts (estimate 0.75), about 8 minutes of wall clock. The unsteered r = 32 runs reproduce the refusal pilot's exactly (maximum difference 0 on ΔB and ΔC). Report: `results/grid-refusal-v1/report-stage1.json`, `fig_stage1.png`.
+
+| r | Monotone | Above floor | Beats random | ΔB floor | ΔC floor | α below the ΔB floor | ΔB usable over α |
+|---|---|---|---|---|---|---|---|
+| 4 | yes | **no** | yes | 0.076 | 0.0043 | 0.005–0.034 | 0.050–0.74 |
+| 8 | yes | **no** | yes | 0.041 | 0.0022 | 0.005–0.011 | 0.016–0.74 |
+| 16 | yes | **no** | yes | 0.020 | 0.0007 | 0.005 | 0.0073–0.74 |
+| 32 | yes | yes | yes | 0.008 | 0.0006 | none | 0.005–0.74 |
+| 64 | yes | yes | yes | 0.007 | 0.0006 | none | 0.005–0.74 |
+
+- As with sentiment's r = 4, the failures are at the smallest α, where the refusal ΔB (0.01–0.07 nats) sits under a floor that grows at shallow depths because the output still depends on the random starting state. The sensitivity variant (clause from α ≥ 0.01) readmits r = 16 only.
+- The refusal ΔB curve at r = 32 rises to 3.5 nats at α = 1.6 and flattens (elasticity below 0.5) above α ≈ 0.74; ΔC follows sentiment's within about 10%.
+- **Decision.** Under the frozen rule, decisions use r = 32 and 64. Stage 2 runs with the frozen configuration at all depths, as `grid-v1` did: the one persistent pass to r = 64 serves every depth, so the failing depths cost only readouts. Their S is computed and flagged and enters no decision. Criterion 3's "settled depths" are therefore r = 32 and 64, and its trend is from r = 32 to 64.
+
 ### WP2: does persistent steering equal the sum of its pushes? (settings, predictions and criteria frozen 2026-12-17, before the run)
 
 Motivation (from `grid-v1`, already seen): persistent steering is close to the sum of the one-shot kicks (α_B/α ≈ 2.0 observed against 1.84 summed), but persistent damage is clearly less than the sum (α_C/α ≈ 1.9 against 2.7 summed through n = 4). And persistent mode contains a plain reference push at boundary r, about half its steering, with S = 1 by definition, which pulls persistent S toward 1.
