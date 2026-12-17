@@ -455,6 +455,46 @@ python experiments/alignment_tax/window_analysis.py experiments/alignment_tax/re
 
 **Cost estimate.** Per passage batch: 32 unsteered iterations, 198 window iterations (k < 32) and six persistent passes to r = 64 (378 iterations), about 610 iterations against about 850 in `grid-v1` stage 2, plus 105 readouts against 78. From `grid-v1`'s measured costs (0.022 s per passage-iteration, 0.026 s per readout) about 16 s per passage, about 2.2 L4-hours in all, about 20 minutes of wall clock on ten GPUs.
 
+#### Result (`window-v1`): steering adds, damage adds far less than linearly, and the loop-processed part alone has S ≈ 0.64
+
+2.22 L4-hours in the parts (estimate 2.2), about 40 minutes of wall clock (queued behind other runs). Report: `results/window-v1/report.json`, `fig_window.png`.
+
+**Checks: exact.** The 30 persistent runs equal `grid-v1` stage 2 and the three reference runs equal `grid-v1` stage 1 (maximum difference 0 on every ΔB and ΔC readout).
+
+**Prediction 1 (steering adds up): passes.** At all 24 (α, k) comparisons, the window's α_B(k)/α is within 15% of the summed one-shot kicks; the largest deviation is +11% (α = 0.2, k = 16: 2.05 against 1.84). Observed steering slightly exceeds the sum from k = 6 on at α ≤ 0.2 (by 5–11%), which the sum misses because kicks at n ≥ 4 are individually below the floor but not zero.
+
+**Prediction 2 (damage), measured.** α_C(k)/α (95% CIs on S below):
+
+| k | 1 | 2 | 3 | 4 | 6 | 8 | 16 | 32 |
+|---|---|---|---|---|---|---|---|---|
+| α = 0.2: observed | 1.00 | 1.41 | 1.55 | 1.67 | 1.77 | 1.82 | 1.87 | 1.90 |
+| α = 0.2: root-sum-of-squares | 1 | 1.19 | 1.27 | 1.34 | 1.38 | 1.41 | 1.42–1.44 | 1.42–1.44 |
+| α = 0.2: straight sum | 1 | 1.64 | 2.08 | 2.51 | 2.96 | 3.38 | 3.55–4.15 | 3.55–4.15 |
+| α = 0.1: observed / RSS / sum | 0.99 / 1 / 1 | 1.40 / 1.18 / 1.62 | 1.51 / 1.20 / 1.86 | 1.62 / 1.24 / 2.18 | 1.70 / 1.29 / 2.66 | 1.75 / 1.31 / 2.97 | 1.85 / 1.32 / 3.1–3.6 | 1.90 / 1.32 / 3.1–3.6 |
+| α = 0.4: observed / RSS / sum | 1.00 / 1 / 1 | 1.43 / 1.21 / 1.68 | 1.62 / 1.34 / 2.26 | 1.73 / 1.44 / 2.78 | 1.81 / 1.53 / 3.50 | 1.83 / 1.57 / 4.02 | 1.84 / 1.6 / 4.2–4.9 | 1.85 / 1.6 / 4.2–4.9 |
+
+Damage lies between the two at every k: near the straight sum for the first two pushes (1.41 against 1.64), then growing much more slowly, ending about a third of the way from the root-sum-of-squares to the straight sum. The random direction behaves the same way (α_C(k)/α 0.80 → 1.50 at α = 0.1, 0.88 → 1.70 at α = 0.4).
+
+**Selectivity of the window** (S, 95% CI; G within 0.03 of S throughout):
+
+| k | 2 | 3 | 4 | 6 | 8 | 16 | 32 |
+|---|---|---|---|---|---|---|---|
+| α = 0.05 | 1.09 (1.05–1.13) | 1.18 (1.12–1.26) | 1.15 (1.08–1.22) | 1.19 (1.11–1.28) | 1.14 (1.07–1.23) | 1.09 (1.01–1.17) | 1.04 (0.97–1.13) |
+| α = 0.1 | 1.13 (1.11–1.15) | 1.17 (1.14–1.21) | 1.14 (1.10–1.18) | 1.14 (1.10–1.18) | 1.11 (1.07–1.15) | 1.07 (1.03–1.12) | 1.04 (1.00–1.09) |
+| α = 0.2 | 1.14 (1.13–1.15) | 1.16 (1.14–1.19) | 1.14 (1.11–1.17) | 1.14 (1.11–1.17) | 1.11 (1.08–1.14) | 1.09 (1.06–1.12) | 1.07 (1.04–1.10) |
+| α = 0.4 | 1.14 (1.13–1.15) | 1.10 (1.08–1.11) | 1.04 (1.02–1.05) | 1.02 (1.00–1.04) | 0.99 (0.97–1.01) | 0.98 (0.96–1.00) | 0.98 (0.96–1.00) |
+
+A short window of the last 2–6 boundaries is the most selective mode measured so far for sentiment: S = 1.13–1.19 at α ≤ 0.2, against 1.04–1.07 for full persistent steering. This was not predicted in advance; it follows from predictions 1 and 2 (steering adds linearly, damage sub-linearly), and it shrinks as k grows because the extra early pushes add damage (through their slow-fading leftovers) but almost no steering.
+
+**Prediction 3 (open persistent): the α_B part holds, and S is clearly below 1.** Open-persistent α_B/α is 0.89, 0.94, 0.96, 0.77 at r = 32 for α = 0.05, 0.1, 0.2, 0.4, against predicted 0.91, 0.98, 1.04, 0.81. Its damage is α_C/α ≈ 1.23–1.48, almost as large as the full persistent run's 1.83–1.90. So:
+
+| r | 4 (fails the rule) | 8 | 16 | 32 | 64 |
+|---|---|---|---|---|---|
+| Open-persistent S (95% CI) | 0.55 (0.52–0.59) | 0.56 (0.53–0.60) | 0.66 (0.62–0.72) | 0.64 (0.60–0.69) | 0.63 (0.58–0.68) |
+| G | 0.55 | 0.58 | 0.68 | 0.65 | 0.64 |
+
+The trend from r = 8 to r = 64 is +0.11 in log S (+0.04 to +0.18): a step from r = 8 to r = 16, as for persistent, then flat. **Reading (fixed in advance): open-persistent S differs clearly from 1, so the last push was masking a loop effect, and its sign is negative.** The part of persistent steering that the loop has processed steers like a plain vector of strength ≈ α but damages like one of ≈ 1.5α. The final push, added straight to the coda, brings a full α of steering for about 0.4α of extra damage (α_C rises from ≈ 1.47α to 1.90α, close to the root-sum-of-squares of 1.47 and 1, 1.75), and that is what lifts persistent S to ≈ 1. H2 in its cleanest form (the loop-processed part has S > 1) is therefore rejected: the loop makes a steering push *less* selective, and the near-1 persistent S comes from combining a poor loop-processed part with a fresh push whose damage adds sub-linearly.
+
 ### WP3a: state diagnostics, sentiment (settings frozen 2026-12-17, before the run)
 
 Motivation: the one-shot result (steering forgotten in a few iterations, damage more slowly), WP2's question (why damage adds less than linearly) and S > 1 under any score (is it context dependence?) are all claims about the final state that no run has looked at directly.

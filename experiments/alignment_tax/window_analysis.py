@@ -241,9 +241,10 @@ def figure(run: Path, report: dict):
             axes[0].plot(ks, [pred[k]["steering_sum"] for k in ks], color=color, lw=1, ls="--")
             axes[1].fill_between(ks, [pred[k]["damage_sum"][0] for k in ks], [pred[k]["damage_sum"][1] for k in ks],
                                  color=color, alpha=0.15, lw=0)
+            axes[1].plot(ks, [pred[k]["damage_sum"][0] for k in ks], color=color, lw=1, ls="--")
             axes[1].plot(ks, [pred[k]["damage_rss"][0] for k in ks], color=color, lw=1, ls=":")
-    axes[0].set(title="Steering of the last-k window (dashed: sum of one-shot kicks)", ylabel="α_B(k) / α")
-    axes[1].set(title="Damage (band: straight sum; dotted: root-sum-of-squares)", ylabel="α_C(k) / α")
+    axes[0].set(title="Steering (dashed: sum of one-shot kicks)", ylabel="α_B(k) / α")
+    axes[1].set(title="Damage (dashed: straight sum; dotted: RSS)", ylabel="α_C(k) / α")
     for ax in axes[:2]:
         ax.set_xscale("log", base=2)
         ax.set_xlabel("Window length k (boundaries 33 − k … 32)")
