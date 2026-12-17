@@ -124,7 +124,7 @@ def reproduction(g1: dict, gw: dict, calibration_run: Path) -> dict:
     """Max |difference| of the raw readouts that must equal the calibration run's."""
     out = {}
     index1 = {c: i for i, c in enumerate(g1["conditions"])}
-    refs = [(i, index1[c]) for i, c in enumerate(gw["conditions"]) if c.mode == "reference"]
+    refs = [(i, index1[c]) for i, c in enumerate(gw["conditions"]) if c.mode == "reference" and c in index1]
     out["reference_vs_stage1"] = dict(
         b=float(max(np.abs(gw["b"][:, i] - g1["b"][:, j]).max() for i, j in refs)),
         c=float(max(np.abs(gw["c"][:, i] - g1["c"][:, j]).max() for i, j in refs)))

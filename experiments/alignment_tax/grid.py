@@ -89,6 +89,22 @@ def window_config(base: dict, alphas: list[float], random_alphas: list[float], c
 
 WINDOW_CONFIG = window_config(CONFIG, [0.05, 0.1, 0.2, 0.4], [0.1, 0.4], "grid-v1")
 
+
+
+def meandelta_config(base: dict, calibration_run: str, delta_run: str, delta_sha256: str, delta_norm: float,
+                     scale: float, cs=(0.5, 0.75, 1.0, 1.25, 1.5)) -> dict:
+    """Follow-up WP3b: c · δ̄ added once at boundary r = 32 (a plain reference vector), stage 2 only,
+    on the calibration (stage 1) of ``calibration_run``. δ̄ is ``delta_bar`` in
+    results/<delta_run>/meandelta.safetensors; its α is c · ‖δ̄‖ ÷ the state norm.
+    Three learned reference runs at grid reference α values check the reproduction."""
+    cfg = {k: v for k, v in base.items() if not k.startswith(("one_shot", "persistent"))}
+    return dict(cfg, calibration_run=calibration_run, meandelta=dict(run=delta_run, sha256=delta_sha256,
+                                                                      norm=delta_norm, scale=scale),
+                meandelta_depth=32, meandelta_c=list(cs),
+                meandelta_alphas=[round(c * delta_norm / scale, 6) for c in cs],
+                check_reference_alphas=[base["reference_alphas"][i] for i in (6, 8, 10)])
+
+
 CONFIGS = {"sentiment": CONFIG, "refusal": REFUSAL_CONFIG, "window": WINDOW_CONFIG}
 
 SEED_KEYS = {"prompts": "eval", "passages": "passage"}  # the pilot's sweep keys
@@ -124,6 +140,10 @@ def conditions(stage: int, cfg=CONFIG) -> list[Condition]:
             for vec in ("learned", "random"):
                 out += [Condition("reference", r, vec, a) for a in cfg["reference_alphas"]]
         return out
+    if stage == 2 and "meandelta_c" in cfg:
+        r = cfg["meandelta_depth"]
+        return ([Condition("reference", r, "meandelta", a) for a in cfg["meandelta_alphas"]]
+                + [Condition("reference", r, "learned", a) for a in cfg["check_reference_alphas"]])
     if stage == 2 and "window_k" in cfg:
         r = cfg["window_depth"]
         out = [Condition("window", r, vec, a, k=k)
@@ -255,6 +275,19 @@ def run_part(model, items: dict, spec: dict, directions: dict, scale: float, can
     return torch.cat(chunks, dim=1).float().numpy(), seconds
 
 
+def meandelta_direction(results: Path, cfg: dict) -> torch.Tensor:
+    """δ̄ / ‖δ̄‖ from the frozen, hash-checked meandelta.safetensors (WP3b)."""
+    md = cfg["meandelta"]
+    path = results / md["run"] / "meandelta.safetensors"
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest != md["sha256"]:
+        raise ValueError(f"{path} has sha256 {digest}, not the frozen {md['sha256']}")
+    delta = load_file(path)["delta_bar"].float()
+    if abs(float(delta.norm()) - md["norm"]) > 1e-3 * md["norm"]:
+        raise ValueError("δ̄ does not have the frozen norm")
+    return delta / delta.norm()
+
+
 def write_config(out: Path, cfg: dict, candidates: list[int]) -> None:
     """Record the run's configuration once; refuse a part that would mix configurations."""
     record = dict(config=cfg, candidates=candidates)
@@ -287,6 +320,8 @@ def run(model, tokenizer, data: Path, results: Path, run_name: str, stage: int, 
     learned = vectors["v_unit"]
     directions = {"learned": learned.to(model.device),
                   "random": matched_random(learned, cfg["random_direction_seed"]).to(model.device)}
+    if "meandelta" in cfg:
+        directions["meandelta"] = meandelta_direction(results, cfg).to(model.device)
     scale = float(vectors["state_norm"][1:].mean())  # every state at k >= 1 has this norm (RMSNorm)
     t0 = time.perf_counter()
     values, seconds = run_part(model, load_items(model, tokenizer, data, cfg), spec, directions, scale,

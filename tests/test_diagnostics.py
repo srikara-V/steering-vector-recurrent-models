@@ -78,5 +78,48 @@ class TinyModelTests(unittest.TestCase):
         self.assertEqual(len(dg.parts()), 6)
 
 
+class ReportTests(unittest.TestCase):
+    def test_assembly_and_readouts(self):
+        import json
+        import tempfile
+        import diagnostics_report as dr
+
+        conds = dg.conditions(TINY)
+        C, W, N = len(conds), 6, 4
+        rng = np.random.default_rng(0)
+
+        def part(items, along_last, along_mean):
+            mean = rng.random((C, items, 5))
+            last = rng.random((C, items, 5))
+            mean[:, :, 1], last[:, :, 1] = along_mean, along_last
+            arrays = dict(rows_mean=mean, rows_last=last, rows_sum_delta=np.ones((C, W)), rows_sum_delta_last=np.ones((C, W)),
+                          rows_count=np.full(C, 10.0), rows_count_last=np.full(C, float(items)),
+                          kicks_mean=rng.random((N, items, 5)), kicks_last=rng.random((N, items, 5)),
+                          kicks_sum_delta=np.ones((N, W)), kicks_sum_delta_last=np.ones((N, W)),
+                          kicks_count=np.full(N, 10.0), kicks_count_last=np.full(N, float(items)),
+                          sum_per_item=rng.random((items, 7)), sum_cos_matrix=np.eye(N) * 10, sum_count=np.array(10.0))
+            return arrays
+
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / "config.json").write_text(json.dumps(dict(config=TINY, conditions=conds)))
+            np.savez(run / "prompts.npz", **part(5, along_last=0.4, along_mean=0.0))
+            np.savez(run / "passages-0.npz", **part(3, along_last=0.0, along_mean=0.2))
+            np.savez(run / "passages-1.npz", **part(2, along_last=0.0, along_mean=0.2))
+            d = dr.assemble(run)
+            self.assertEqual(d["passages"]["rows_mean"].shape, (C, 5, 5))
+            self.assertEqual(d["passages"]["sum_per_item"].shape, (5, 7))
+            np.testing.assert_array_equal(d["passages"]["rows_sum_delta"], 2 * np.ones((C, W)))
+            ctx = dr.context(d, draws=50)
+            for v in ctx.values():
+                self.assertAlmostEqual(v["ratio"], 2.0)
+                self.assertAlmostEqual(v["low"], 2.0)
+            adds = dr.adds(d)
+            self.assertAlmostEqual(adds["passages"]["mean_offdiagonal_cosine"], 0.0)
+            report = dict(where=dr.where(d), adds=adds, context=ctx)
+            dr.figure(run, report)
+            self.assertTrue((run / "fig_diagnostics.png").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
