@@ -1,7 +1,7 @@
 """Selectivity on synthetic curves where the right answer is known.
 
 The reference vector at strength α gives per-item effects ΔB_i = b_i·α and
-ΔC_i = c_i·α² (behavior roughly linear, damage roughly quadratic, full draft §3.2).
+ΔC_i = c_i·α² (behavior roughly linear, damage roughly quadratic).
 A run equivalent to a reference vector of strength α' must give S = 1; a run
 that steers like α = 4 but damages like α = 2 must give S = 2.
 """
@@ -164,7 +164,7 @@ class BootstrapTests(unittest.TestCase):
 
 
 class GainTests(unittest.TestCase):
-    """G = run's ΔB ÷ reference ΔB at the run's α_C (WP0b)."""
+    """G = run's ΔB ÷ reference ΔB at the run's α_C ."""
 
     def test_shrunken_reference_gives_g_equal_one(self):
         for b_power in (1.0, 0.7):

@@ -7,7 +7,7 @@ an α sweep only needs to recompute what follows it:
 * one-shot mode (inject at r - n): the last n iterations, then the coda;
 * persistent mode: one pass to the deepest r serves every shallower r
   (``persistent_states``);
-* steering the prelude output e (follow-up WP4): one pass from boundary 0 to
+* steering the prelude output e: one pass from boundary 0 to
   the deepest r (``embed_states``).
 
 Usage::
@@ -145,7 +145,7 @@ def embed_states(model, p: Prefix, depths: Iterable[int], direction: Tensor, mag
                  scale: float = 1.0) -> dict[int, Tensor]:
     """Final states when ``magnitude * scale * direction`` is added to the prelude output e.
 
-    Follow-up WP4. The vector is added at every token position. e enters every
+    The vector is added at every token position. e enters every
     iteration through the core's adapter, from the first one on, and never reaches
     the coda directly, so the run differs from the unsteered one from boundary 1
     and one pass to the deepest depth serves every shallower one. The initial state

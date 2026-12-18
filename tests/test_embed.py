@@ -1,4 +1,4 @@
-"""Follow-up WP4 extraction helpers (experiments/alignment_tax/embed.py) on a tiny random Huginn."""
+"""Extraction helpers for steering e (experiments/embed.py) on a tiny random Huginn."""
 
 from pathlib import Path
 import sys
@@ -6,7 +6,7 @@ import unittest
 
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments" / "alignment_tax"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments"))
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import embed  # noqa: E402

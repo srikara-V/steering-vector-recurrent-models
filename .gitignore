@@ -8,27 +8,18 @@ build/
 .idea/
 .vscode/
 .DS_Store
-.Rhistory
 
-# Run outputs: large artifacts stay on the Modal volume, not in git
-outputs/
-wandb/
-*.log
+# Large artifacts stay on the Modal volume (huginn-alignment-tax), not in git
 *.safetensors
 *.pt
 *.pth
 *.parquet
+*.log
 
-# Study results: reports, configs, meta and figures are tracked; raw per-part
-# outputs stay on the volume (huginn-alignment-tax, under results/)
-experiments/alignment_tax/results/**/*.npz
-experiments/alignment_tax/results/**/*.jsonl
-experiments/alignment_tax/results/**/part-*.json
-experiments/alignment_tax/results/**/stage[12]-*.json
-experiments/alignment_tax/results/*/extraction.json
-experiments/alignment_tax/results/*/first_tokens.json
-
-# Documents
-*.pdf
-# LaTeX report: a separate Overleaf git clone, kept out of this repo
-/report/
+# Results: reports, configs, meta and figures are tracked; raw per-part outputs are not
+experiments/results/**/*.npz
+experiments/results/**/*.jsonl
+experiments/results/**/part-*.json
+experiments/results/**/stage[12]-*.json
+experiments/results/*/extraction.json
+experiments/results/*/first_tokens.json

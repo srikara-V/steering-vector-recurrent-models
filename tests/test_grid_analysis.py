@@ -1,4 +1,4 @@
-"""The stage-2 analysis (experiments/alignment_tax/grid_analysis.py).
+"""The stage-2 analysis (experiments/grid_analysis.py).
 
 On synthetic power-law curves with known S it must recover S, its direction of
 change, and the loss-budget readout exactly. On the tiny model it must run the
@@ -12,7 +12,7 @@ import unittest
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments" / "alignment_tax"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import grid  # noqa: E402
