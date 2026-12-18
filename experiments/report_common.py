@@ -1,5 +1,5 @@
-"""Helpers shared by the analysis scripts: the figure palette, the frozen ΔB word
-sets, and the ΔB score computed from stored candidate log-probs.
+"""Helpers shared by the analysis scripts: figure palette and style, the frozen ΔB
+word sets, and the ΔB score computed from stored candidate log-probs.
 """
 
 from __future__ import annotations
@@ -19,6 +19,24 @@ RAMP = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d
 def logsumexp(x, axis=-1):
     m = x.max(axis=axis, keepdims=True)
     return (m + np.log(np.exp(x - m).sum(axis=axis, keepdims=True))).squeeze(axis)
+
+
+def style():
+    """matplotlib, headless, with the shared figure style."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    plt.rcParams.update({"font.size": 9, "axes.edgecolor": INK_2, "xtick.color": INK_2, "ytick.color": INK_2,
+                         "axes.spines.top": False, "axes.spines.right": False,
+                         "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6})
+    return plt
+
+
+def monotone(y) -> dict:
+    """How many steps of ``y`` do not decrease, and the largest drop."""
+    steps = np.diff(y)
+    return dict(non_decreasing_steps=int((steps >= 0).sum()), steps=len(steps), largest_drop=float(min(steps.min(), 0)))
 
 
 def word_sets(run: Path) -> dict:

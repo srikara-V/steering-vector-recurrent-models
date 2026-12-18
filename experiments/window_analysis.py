@@ -1,32 +1,24 @@
-"""Window and "omit last" runs: does persistent steering equal the sum of its pushes?
+"""Window and "omit last" runs (grid.WINDOW_CONFIG), on grid-v1's calibration.
 
+    python experiments/window_analysis.py experiments/results/window-v1 --calibration experiments/results/grid-v1
     python experiments/window_analysis.py --predict experiments/results/grid-v1
-    python experiments/window_analysis.py experiments/results/window-v1 \\
-        --calibration experiments/results/grid-v1
 
-The window run (``grid.WINDOW_CONFIG``) has only a stage 2. Its calibration and
-unsteered baselines are the calibration run's stage 1, with the same seeds and
-batches, so the differences are paired exactly as in the main grid.
+The window run has only a stage 2. Its unsteered baselines and calibration are the
+calibration run's stage 1 (same seeds and batches), so differences pair exactly.
 
-* **Predictions** (``--predict``, from the calibration run's report-stage2.json, made
-  before the window run): the window over the last k
-  boundaries is k pushes, the one at boundary r − j followed by j free iterations,
-  j = 0 … k − 1. If pushes add, α_B(k)/α = Σ_j f_B(j) and α_C(k)/α = Σ_j f_C(j),
-  where f(j) = α_B(j)/α (or α_C) of the one-shot run at n = j and f(0) = 1. If the
-  leftovers of different pushes were at right angles, damage would add as the root
-  of the sum of squares. Gaps in the measured n are filled by linear interpolation
-  in j; a value below the floor between two defined ones is interpolated too; after
-  the last defined n the steering is taken as 0, and the damage is given as a range,
-  from 0 to a linear decay reaching 0 at the next measured n.
-* **Checks** (exact): the persistent runs reproduce the calibration run's stage 2,
-  and the three reference runs its stage 1; the full window (k = 32) is the
-  persistent run at r = 32 by construction.
-* **Results**: α_B(k)/α and α_C(k)/α against the predictions, with S and G per run;
-  open persistent (boundaries 1 … r − 1) by depth, its S and G with the frozen
-  analysis (mean log S over α, paired bootstrap, trend from the smallest passing
-  depth to r = 64), and the predicted α_B ≈ α_B(persistent) − α.
+* Checks: the persistent runs must equal the calibration run's stage 2, and the
+  three reference runs its stage 1 (maximum absolute difference, expected 0).
+* Window over the last k boundaries: α_B(k)/α and α_C(k)/α against predictions
+  made from the one-shot forgetting curves (``--predict``). If the k pushes add,
+  α_B(k)/α = Σ_j f_B(j), where f_B(j) = α_B/α of the one-shot run with j free
+  iterations (f(0) = 1). Damage is predicted both as a straight sum and as a root
+  sum of squares (pushes at right angles). Gaps between measured n are
+  interpolated; after the last defined n, steering is 0 and damage is a range from
+  0 to a linear decay reaching 0 at the next measured n.
+* Open persistent ("omit last": boundaries 1 … r − 1): S and G per depth, as in
+  grid_analysis.py, and the trend from the smallest passing depth to the largest.
 
-Writes ``report.json`` and ``fig_window.png`` into the window run directory.
+Writes report.json and fig_window.png into the window run directory.
 """
 
 from __future__ import annotations
@@ -38,12 +30,14 @@ from pathlib import Path
 import numpy as np
 
 from grid import Condition
-from grid_analysis import Data, gain_point, interval, learned, trend
-from grid_report import assemble, check_stage1
-from report_common import BLUE, GRID, INK_2, ORANGE, RAMP, behavior_score, word_sets
-from recurrent_steering.selectivity import Floor, Reference, bootstrap_both
+from grid_analysis import Data, gain_point, interval, learned, paired, passing_depths, point_with_ci, trend
+from grid_report import assemble
+from report_common import BLUE, INK_2, ORANGE, RAMP, style, word_sets
+from recurrent_steering.selectivity import bootstrap
 
-TOLERANCE = 0.15   # prediction 1: observed within 15% of the predicted steering sum
+TOLERANCE = 0.15   # prediction 1: observed steering within 15% of the predicted sum
+SHARED = ("vectors_sha256", "seeds", "prompt_batch", "passage_batch", "reference_alphas", "depths",
+          "random_direction_seed", "behavior")   # settings a stage-2-only run shares with its calibration run
 
 
 # ---------------------------------------------------------------- predictions
@@ -52,9 +46,9 @@ TOLERANCE = 0.15   # prediction 1: observed within 15% of the predicted steering
 def fill(fractions: dict[int, float | None], ks: int, decay_to: int | None = None) -> np.ndarray:
     """f(j) for j = 0 … ks − 1 from one-shot fractions measured at some n (None: below the floor).
 
-    f(0) = 1. Interior gaps and interior undefined values are linearly interpolated.
-    After the last defined n the value is 0, or, with ``decay_to``, falls linearly to
-    0 at the first measured n after it (or at ``decay_to`` if there is none).
+    f(0) = 1. Gaps and undefined values between defined ones are interpolated. After the
+    last defined n, f is 0, or with ``decay_to`` falls linearly to 0 at the next measured n
+    (or at ``decay_to`` if there is none).
     """
     known = {0: 1.0, **{int(n): v for n, v in fractions.items()}}
     defined = sorted(n for n, v in known.items() if v is not None)
@@ -71,7 +65,7 @@ def fill(fractions: dict[int, float | None], ks: int, decay_to: int | None = Non
 
 
 def predictions(stage2_report: dict, ks: list[int]) -> dict:
-    """Predicted α_B(k)/α and α_C(k)/α (sum, root-sum-of-squares) for each one-shot α."""
+    """Predicted α_B(k)/α and α_C(k)/α (straight sum and root sum of squares) for each one-shot α."""
     out = {}
     for alpha, curve in stage2_report["forgetting"]["learned"].items():
         a = float(alpha)
@@ -89,75 +83,40 @@ def predictions(stage2_report: dict, ks: list[int]) -> dict:
 # ---------------------------------------------------------------- data
 
 
+def load_stage2_only(run: Path, calibration_run: Path, sets: dict) -> tuple[dict, dict, Data]:
+    """A stage-2-only run (window or embed) and its calibration run's stage 1, as paired differences."""
+    g1, g2 = assemble(calibration_run, 1), assemble(run, 2)
+    if any(g1["config"][k] != g2["config"][k] for k in SHARED) or not np.array_equal(g1["candidates"], g2["candidates"]):
+        raise ValueError(f"{run} and its calibration run differ in a shared setting")
+    return g1, g2, paired(g1, [g2], sets)
+
+
+def max_difference(a: dict, b: dict, pairs: list[tuple[int, int]]) -> dict:
+    """Largest |difference| between the raw readouts of condition pairs (i in a, j in b)."""
+    return dict(b=float(max(np.abs(a["b"][:, i] - b["b"][:, j]).max() for i, j in pairs)),
+                c=float(max(np.abs(a["c"][:, i] - b["c"][:, j]).max() for i, j in pairs)))
+
+
 def load(window_run: Path, calibration_run: Path, sets: dict) -> tuple[Data, dict, dict]:
-    """Window runs as differences against the calibration run's stage-1 unsteered runs."""
-    g1, gw = assemble(calibration_run, 1), assemble(window_run, 2)
-    c1, cw = g1["config"], gw["config"]
-    shared = ("vectors_sha256", "seeds", "prompt_batch", "passage_batch", "reference_alphas", "depths",
-              "random_direction_seed", "behavior")
-    if any(c1[k] != cw[k] for k in shared) or not np.array_equal(g1["candidates"], gw["candidates"]):
-        raise ValueError("The window run and its calibration run differ in a shared setting")
-    s1, sw = behavior_score(g1["b"], g1["candidates"], sets), behavior_score(gw["b"], gw["candidates"], sets)
-    l1, lw = g1["c"], gw["c"]
-    alphas = np.array(c1["reference_alphas"])
-    index1 = {c: i for i, c in enumerate(g1["conditions"])}
-    base = {r: index1[Condition("none", r)] for r in c1["depths"]}
-    reference, by_seed, floor, runs, runs_by_seed = {}, {}, {}, {}, {}
-    for r in c1["depths"]:
-        idx = [index1[Condition("reference", r, "learned", float(a))] for a in alphas]
-        db, dc = s1[:, idx] - s1[:, [base[r]]], l1[:, idx] - l1[:, [base[r]]]
-        reference[r] = Reference(alphas, db.mean(0), dc.mean(0))
-        by_seed[r] = [Reference(alphas, db[s], dc[s]) for s in range(db.shape[0])]
-        floor[r] = Floor.from_unsteered(s1[0, base[r]] - s1[1, base[r]], l1[0, base[r]] - l1[1, base[r]],
-                                        c1["min_elasticity"])
-    for i, c in enumerate(gw["conditions"]):
-        db, dc = sw[:, i] - s1[:, base[c.depth]], lw[:, i] - l1[:, base[c.depth]]
-        runs[c] = (db.mean(0), dc.mean(0))
-        runs_by_seed[c] = [(db[s], dc[s]) for s in range(db.shape[0])]
-    passing = {"frozen": [int(r) for r, d in check_stage1(g1, sets)["depths"].items() if d["passes"]]}
-    checks = reproduction(g1, gw, calibration_run)
-    return Data(cw, alphas, reference, by_seed, floor, runs, runs_by_seed), passing, dict(checks, seconds=gw["seconds"])
-
-
-def reproduction(g1: dict, gw: dict, calibration_run: Path) -> dict:
-    """Max |difference| of the raw readouts that must equal the calibration run's."""
-    out = {}
+    """The window run's data, the depths passing the stage-1 rule, and the reproduction checks."""
+    g1, gw, data = load_stage2_only(window_run, calibration_run, sets)
     index1 = {c: i for i, c in enumerate(g1["conditions"])}
     refs = [(i, index1[c]) for i, c in enumerate(gw["conditions"]) if c.mode == "reference" and c in index1]
-    out["reference_vs_stage1"] = dict(
-        b=float(max(np.abs(gw["b"][:, i] - g1["b"][:, j]).max() for i, j in refs)),
-        c=float(max(np.abs(gw["c"][:, i] - g1["c"][:, j]).max() for i, j in refs)))
-    try:
+    checks = dict(reference_vs_stage1=max_difference(gw, g1, refs))
+    if any(calibration_run.glob("stage2-*.json")):
         g2 = assemble(calibration_run, 2)
-    except FileNotFoundError:
-        return out
-    index2 = {c: i for i, c in enumerate(g2["conditions"])}
-    pers = [(i, index2[c]) for i, c in enumerate(gw["conditions"]) if c.mode == "persistent" and c in index2]
-    if not pers:
-        return out
-    out["persistent_vs_stage2"] = dict(
-        runs=len(pers),
-        b=float(max(np.abs(gw["b"][:, i] - g2["b"][:, j]).max() for i, j in pers)),
-        c=float(max(np.abs(gw["c"][:, i] - g2["c"][:, j]).max() for i, j in pers)))
-    return out
+        index2 = {c: i for i, c in enumerate(g2["conditions"])}
+        pers = [(i, index2[c]) for i, c in enumerate(gw["conditions"]) if c.mode == "persistent" and c in index2]
+        if pers:
+            checks["persistent_vs_stage2"] = dict(runs=len(pers), **max_difference(gw, g2, pers))
+    return data, passing_depths(g1, sets, sensitivity=False), dict(checks, seconds=gw["seconds"])
 
 
 # ---------------------------------------------------------------- analysis
 
 
-def _ci(x) -> list[float] | None:
-    return [float(np.exp(x.low)), float(np.exp(x.high))] if np.isfinite(x.low) else None
-
-
-def with_ci(data: Data, c: Condition, draws: int, seed: int) -> dict:
-    p = gain_point(data, c)
-    both = bootstrap_both(data.reference[c.depth], [data.runs[c]], data.floor[c.depth], draws=draws, seed=seed)
-    frac = lambda x: None if x is None else x / c.alpha
-    return dict(p, alpha_b_over_alpha=frac(p["alpha_b"]), alpha_c_over_alpha=frac(p["alpha_c"]),
-                s_ci=_ci(both["s"]), g_ci=_ci(both["g"]))
-
-
 def window(data: Data, predicted: dict, draws: int) -> dict:
+    """Every window run, with S, G and their intervals, against the predictions."""
     cfg = data.cfg
     out = {}
     for vec, alphas in (("learned", cfg["window_alphas"]), ("random", cfg["window_random_alphas"])):
@@ -165,8 +124,7 @@ def window(data: Data, predicted: dict, draws: int) -> dict:
         for a in alphas:
             rows = {}
             for k in cfg["window_k"]:
-                c = Condition("window", cfg["window_depth"], vec, a, k=k)
-                row = with_ci(data, c, draws, seed=k)
+                row = point_with_ci(data, Condition("window", cfg["window_depth"], vec, a, k=k), draws, seed=k)
                 if vec == "learned" and a in predicted:
                     pred = predicted[a][k]
                     obs = row["alpha_b_over_alpha"]
@@ -183,20 +141,19 @@ def window(data: Data, predicted: dict, draws: int) -> dict:
 
 
 def open_persistent(data: Data, passing: dict, draws: int) -> dict:
+    """Persistent steering without the final push: S and G per depth, and the trend."""
     per_r = {}
     for r in data.cfg["depths"]:
         conds = learned(data, "open_persistent", depth=r)
-        both = bootstrap_both(data.reference[r], [data.runs[c] for c in conds], data.floor[r], draws=draws,
-                              seed=2000 + r)
+        both = bootstrap(data.reference[r], [data.runs[c] for c in conds], data.floor[r], draws=draws, seed=2000 + r)
         rows = {}
         for c in conds:
-            row = with_ci(data, c, draws, seed=2000 + r)
-            closed = gain_point(data, Condition("persistent", r, "learned", c.alpha))
-            row["closed_alpha_b_over_alpha"] = None if closed["alpha_b"] is None else closed["alpha_b"] / c.alpha
-            row["predicted_alpha_b_over_alpha"] = (None if closed["alpha_b"] is None
-                                                   else closed["alpha_b"] / c.alpha - 1)
+            row = point_with_ci(data, c, draws, seed=2000 + r)
+            closed = gain_point(data, Condition("persistent", r, "learned", c.alpha))["alpha_b"]
+            row["closed_alpha_b_over_alpha"] = None if closed is None else closed / c.alpha
+            row["predicted_alpha_b_over_alpha"] = None if closed is None else closed / c.alpha - 1
             rows[c.alpha] = row
-        random = {c.alpha: with_ci(data, c, draws, seed=3000 + r)
+        random = {c.alpha: point_with_ci(data, c, draws, seed=3000 + r)
                   for c in data.runs if c.mode == "open_persistent" and c.vector == "random" and c.depth == r}
         per_r[r] = dict(passes=r in passing["frozen"], s=interval(both["s"]), g=interval(both["g"]),
                         per_alpha=rows, random=random)
@@ -219,13 +176,7 @@ def analyze(data: Data, passing: dict, checks: dict, predicted: dict, draws: int
 
 
 def figure(run: Path, report: dict):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    plt.rcParams.update({"font.size": 9, "axes.edgecolor": INK_2, "xtick.color": INK_2, "ytick.color": INK_2,
-                         "axes.spines.top": False, "axes.spines.right": False,
-                         "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6})
+    plt = style()
     fig, axes = plt.subplots(1, 3, figsize=(13, 3.8))
     # keys are strings after a JSON round trip
     runs = {float(a): {int(k): v for k, v in rows.items()} for a, rows in report["window"]["runs"]["learned"].items()}

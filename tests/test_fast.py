@@ -41,7 +41,7 @@ class SplitForwardTests(unittest.TestCase):
 
     def test_one_persistent_pass_serves_every_depth(self):
         p = prefix(self.model, self.ids, 11, keep=(1,))
-        states = persistent_states(self.model, p, (2, 4, 6), self.v, 0.3, scale=1.7)
+        states, _ = persistent_states(self.model, p, (2, 4, 6), self.v, 0.3, scale=1.7)
         self.assertEqual(sorted(states), [2, 4, 6])
         for r, state in states.items():
             with self.subTest(depth=r):

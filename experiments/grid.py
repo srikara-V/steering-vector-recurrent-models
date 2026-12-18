@@ -222,6 +222,21 @@ def matched_random(v_unit: torch.Tensor, seed: int) -> torch.Tensor:
     return (u @ r).T.float().contiguous()
 
 
+def steering_vectors(results: Path, cfg: dict, device) -> tuple[dict, float, str]:
+    """The pilot's per-iteration vectors as {"learned", "random"} directions, the state norm
+    (every state at k >= 1 has this norm, from the RMSNorm) and the file's sha256, which
+    must equal the config's frozen hash."""
+    path = results / cfg["vectors_run"] / "vectors.safetensors"
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest != cfg["vectors_sha256"]:
+        raise ValueError(f"{path} has sha256 {digest}, not the frozen {cfg['vectors_sha256']}")
+    vectors = load_file(path)
+    learned = vectors["v_unit"]
+    seed = cfg.get("random_direction_seed", CONFIG["random_direction_seed"])   # arc and sentiment_check: the grid's
+    directions = {"learned": learned.to(device), "random": matched_random(learned, seed).to(device)}
+    return directions, float(vectors["state_norm"][1:].mean()), digest
+
+
 def load_items(model, tokenizer, data: Path, cfg=CONFIG) -> dict[str, list[list[int]]]:
     """Encoded prompts and passages, exactly as the pilot's sweep encoded them."""
     bos = model.config.bos_token_id
@@ -257,10 +272,7 @@ def final_states(model, p, conds: list[Condition], directions: dict, scale: floa
     for (vec, alpha), idx in persistent.items():
         closed = [conds[i].depth for i in idx if conds[i].mode != "open_persistent"]
         opened = [conds[i].depth for i in idx if conds[i].mode == "open_persistent"]
-        if opened:
-            states, open_states = persistent_states(model, p, closed, directions[vec], alpha, scale, opened)
-        else:
-            states, open_states = persistent_states(model, p, closed, directions[vec], alpha, scale), {}
+        states, open_states = persistent_states(model, p, closed, directions[vec], alpha, scale, opened)
         for i in idx:
             yield i, (open_states if conds[i].mode == "open_persistent" else states)[conds[i].depth]
     for (vec, alpha), idx in embed.items():
@@ -335,25 +347,17 @@ def save_part(out: Path, spec: dict, values: np.ndarray, cfg: dict, **meta) -> N
 
 def run(model, tokenizer, data: Path, results: Path, run_name: str, stage: int, part: int, cfg=CONFIG) -> dict:
     """Run one part into results/<run_name>/<part name>.{npz,json}."""
-    vectors_dir, out = results / cfg["vectors_run"], results / run_name
-    digest = hashlib.sha256((vectors_dir / "vectors.safetensors").read_bytes()).hexdigest()
-    if digest != cfg["vectors_sha256"]:
-        raise ValueError(f"vectors.safetensors has sha256 {digest}, not the frozen {cfg['vectors_sha256']}")
-    vectors = load_file(vectors_dir / "vectors.safetensors")
-    candidates = json.loads((vectors_dir / "first_tokens.json").read_text())["candidates"]
+    out = results / run_name
+    candidates = json.loads((results / cfg["vectors_run"] / "first_tokens.json").read_text())["candidates"]
     write_config(out, cfg, candidates)
     spec = parts(stage, item_counts(data, cfg), cfg)[part]
-    learned = vectors["v_unit"]
-    directions = {"learned": learned.to(model.device),
-                  "random": matched_random(learned, cfg["random_direction_seed"]).to(model.device)}
-    extra = {}
-    embed_scale = 1.0
+    directions, scale, digest = steering_vectors(results, cfg, model.device)
+    extra, embed_scale = {}, 1.0
     if "embed" in cfg:
         u, embed_scale, embed_digest = embed_direction(results, cfg)
         directions["learned_e"] = u.to(model.device)
         directions["random_e"] = random_units(u.shape[0], 1, cfg["random_direction_seed"])[0].to(model.device)
         extra = dict(embed_scale=embed_scale, embed_sha256=embed_digest)
-    scale = float(vectors["state_norm"][1:].mean())  # every state at k >= 1 has this norm (RMSNorm)
     t0 = time.perf_counter()
     values, seconds = run_part(model, load_items(model, tokenizer, data, cfg), spec, directions, scale,
                                candidates, cfg, log=lambda s: print(s, flush=True), embed_scale=embed_scale)

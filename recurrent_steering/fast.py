@@ -7,8 +7,7 @@ an α sweep only needs to recompute what follows it:
 * one-shot mode (inject at r - n): the last n iterations, then the coda;
 * persistent mode: one pass to the deepest r serves every shallower r
   (``persistent_states``);
-* steering the prelude output e: one pass from boundary 0 to
-  the deepest r (``embed_states``).
+* steering the prelude output e: one pass to the deepest r (``embed_states``).
 
 Usage::
 
@@ -108,67 +107,61 @@ def resume(model, p: Prefix, start: int, steps: int, intervention: BoundaryInter
 
 @torch.inference_mode()
 def persistent_states(model, p: Prefix, depths: Iterable[int], direction: Tensor, magnitude: float,
-                      scale: float = 1.0, open_depths: Iterable[int] = ()):
+                      scale: float = 1.0, open_depths: Iterable[int] = ()) -> tuple[dict, dict]:
     """Final states of persistent runs at several depths, from one pass.
 
-    A persistent run at depth r adds the vector at boundaries 1 … r. Up to and
-    including the addition at boundary r, a deeper persistent run does exactly the
-    same, so its state just after that addition is the depth-r run's final state.
-    Needs boundary 1 in the cache.
+    A persistent run at depth r adds the vector at boundaries 1 … r, exactly as any
+    deeper persistent run does up to that point; so the state of one pass to the
+    deepest depth, just after the addition at boundary r, is the depth-r run's final
+    state. An open persistent run (boundaries 1 … r − 1) ends at the same pass's
+    state at boundary r just before the addition. Needs boundary 1 in the cache.
 
-    With ``open_depths``, also the final states of *open* persistent runs (boundaries
-    1 … r − 1): the same pass's state at boundary r just *before* its addition.
-    Returns ``(closed, open)`` then, and only ``closed`` otherwise.
+    Returns ``(closed, open)``: final states keyed by depth.
     """
     depths, open_depths = sorted(set(depths)), sorted(set(open_depths))
-    if not depths and not open_depths or min(depths + open_depths) < 1:
+    if not depths + open_depths or min(depths + open_depths) < 1:
         raise ValueError("Persistent depths must be positive")
     if open_depths and open_depths[0] < 2:
         raise ValueError("Open persistent depths must be at least 2")
-    seen: dict[int, Tensor] = {}
-    seen_open: dict[int, Tensor] = {}
+    closed, open_ = {}, {}
 
     def keep(k, before, after):
         if k in depths:
-            seen[k] = after
+            closed[k] = after
         if k in open_depths:
-            seen_open[k] = before
+            open_[k] = before
 
     last = max(depths + open_depths)
-    control = BoundaryIntervention.persistent(last, direction, magnitude, scale=scale, observe=keep)
-    resume(model, p, 1, last, control)
-    return (seen, seen_open) if open_depths else seen
+    resume(model, p, 1, last, BoundaryIntervention.persistent(last, direction, magnitude, scale=scale, observe=keep))
+    return closed, open_
 
 
 @torch.inference_mode()
 def embed_states(model, p: Prefix, depths: Iterable[int], direction: Tensor, magnitude: float,
                  scale: float = 1.0) -> dict[int, Tensor]:
-    """Final states when ``magnitude * scale * direction`` is added to the prelude output e.
+    """Final states when ``magnitude * scale * direction`` is added to the prelude output e
+    at every token position.
 
-    The vector is added at every token position. e enters every
-    iteration through the core's adapter, from the first one on, and never reaches
-    the coda directly, so the run differs from the unsteered one from boundary 1
-    and one pass to the deepest depth serves every shallower one. The initial state
-    depends on e only through its shape, so it is the cached boundary 0, which must
-    be kept.
+    e enters every iteration through the core's adapter and never reaches the coda
+    directly, so one steered pass to the deepest depth serves every shallower one.
+    The initial state depends on e only through its shape, so it is the cached
+    boundary 0, which must be kept.
     """
     depths = sorted(set(depths))
     if not depths or depths[0] < 1:
         raise ValueError("Depths must be positive")
     if 0 not in p.states:
         raise ValueError("Steering e needs the initial state (boundary 0) in the cache")
-    u = direction.float() * (magnitude * scale)
-    if direction.ndim != 1 or u.shape[0] != p.embeds.shape[-1]:
+    if direction.ndim != 1 or direction.shape[0] != p.embeds.shape[-1]:
         raise ValueError("Expected one direction of the model's width")
-    steered = Prefix((p.embeds.float() + u.to(p.embeds.device)).to(p.embeds.dtype), p.freqs, {0: p.states[0]})
-    seen: dict[int, Tensor] = {}
-
-    def keep(k, before, after):
-        if k in depths:
-            seen[k] = after
-
-    resume(model, steered, 0, depths[-1], BoundaryIntervention(0, observe=keep))
-    return seen
+    u = direction.float() * (magnitude * scale)
+    embeds = (p.embeds.float() + u.to(p.embeds.device)).to(p.embeds.dtype)
+    x, out = p.states[0], {}
+    for step in range(depths[-1]):
+        x = _core(model, x, embeds, p.freqs, step)
+        if step + 1 in depths:
+            out[step + 1] = x
+    return out
 
 
 @torch.inference_mode()

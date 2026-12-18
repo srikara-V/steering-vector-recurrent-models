@@ -18,13 +18,16 @@ Outputs go to results/<run-name>/ on the volume; fetch them with
 """
 
 from pathlib import Path
+import sys
 
 import modal
 
 HERE = Path(__file__).resolve().parent
-# Inside the container this file is /root/modal_app.py, so repository paths exist only locally.
-# Modal reads the add_local_* paths below only on the local side.
+# Inside the container this file is /root/modal_app.py and the jobs are in /root/project
+# (PYTHONPATH below); the repository paths are used only on the local side.
 ROOT = HERE.parent if modal.is_local() else Path("/nonexistent")
+if modal.is_local():
+    sys.path[:0] = [str(HERE), str(ROOT)]   # the local entry points import the jobs to count their parts
 VOLUME_NAME = "huginn-alignment-tax"
 VOL = Path("/vol")
 
@@ -83,10 +86,7 @@ def grid_part(run_name: str, stage: int, part: int, config: str = "sentiment") -
 
 @app.local_entrypoint()
 def run_grid(run_name: str = "grid-v1", stage: int = 1, config: str = "sentiment"):
-    import sys
-
-    sys.path[:0] = [str(HERE), str(ROOT)]
-    from grid import CONFIGS, item_counts, parts  # local import: only needs the part list
+    from grid import CONFIGS, item_counts, parts
 
     cfg = CONFIGS[config]
     n = len(parts(stage, item_counts(HERE / "data", cfg), cfg))
@@ -111,9 +111,6 @@ def arc_part(run_name: str, part: int) -> dict:
 
 @app.local_entrypoint()
 def run_arc(run_name: str = "arc-v1"):
-    import sys
-
-    sys.path[:0] = [str(HERE), str(ROOT)]
     from arc import CONFIG
 
     n = CONFIG["parts"]
@@ -137,9 +134,6 @@ def sentiment_check_part(run_name: str, part: int) -> dict:
 
 @app.local_entrypoint()
 def run_sentiment_check(run_name: str = "sentiment-check-v1"):
-    import sys
-
-    sys.path[:0] = [str(HERE), str(ROOT)]
     from sentiment_check import conditions
 
     n = len(conditions())
@@ -181,9 +175,6 @@ def embed_extract(run_name: str, config: str = "embed-pilot") -> dict:
 
 @app.local_entrypoint()
 def run_embed(run_name: str = "embed-pilot-v1", config: str = "embed-pilot", extract: bool = False):
-    import sys
-
-    sys.path[:0] = [str(HERE), str(ROOT)]
     from grid import CONFIGS, item_counts, parts
 
     if extract:

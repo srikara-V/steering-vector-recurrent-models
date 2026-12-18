@@ -1,28 +1,21 @@
-"""Stage-2 analysis of a grid: selectivity S, intervals, decisions, figures.
+"""Stage-2 analysis of a grid: selectivity S, intervals, decisions and figures.
 
-    python experiments/grid_analysis.py experiments/results/grid-v1
+    python experiments/grid_analysis.py experiments/results/grid-v1 [--gain]
 
-* **Inputs.** Per-item differences, steered minus unsteered at the same depth and
-  seed, averaged over the two seeds: ΔB per prompt (frozen word sets) and ΔC per
-  passage. The learned reference sweep at each depth gives the calibration.
-* **S.** Each run is converted to α_B and α_C on its depth's reference (one-shot
-  runs on r = 32) with that depth's noise floor and ``min_elasticity``.
-* **Decisions.** For each one-shot n and each persistent r, the paired-bootstrap
-  95% interval of the mean log S over the α values whose S is defined. The trend
-  is mean log S at the largest n (or r) with a defined S minus that at the
-  smallest. An interval that excludes 0 decides.
-* **Depths that fail the stage-1 rule get no S** in the primary analysis. The
-  sensitivity variant applies the above-floor clause only from α = 0.01, which
-  readmits r = 4 in grid-v1; it is a change made after seeing stage 1 and is
-  labelled as such.
-* **Secondary readouts.** Forgetting curves α_B(n), α_C(n) for every one-shot α,
-  α_C for the random controls, and the largest ΔB within a loss budget at each r.
-* **Spread across starting states.** Mean log S recomputed on each seed alone.
+* Each stage-2 run becomes per-item differences against the unsteered run at the
+  same depth and seed, averaged over seeds, and is converted to α_B, α_C and S on
+  its depth's reference sweep (one-shot runs on r = 32).
+* For each one-shot n and each persistent r: the mean log S over the α values
+  where S is defined, with a paired-bootstrap 95% interval and per-seed values.
+  The trend is the mean log S at the largest n (or r) minus that at the smallest.
+* Depths that fail the stage-1 rule get an S but are flagged. The "sensitivity"
+  variant of the rule checks the above-floor clause only from α = 0.01.
+* Also: forgetting curves α_B(n), α_C(n); α_C of the random controls; and ΔB at
+  a fixed loss budget for reference and persistent steering at each r.
 
 Writes report-stage2.json, fig_selectivity.png, fig_forgetting.png and
-fig_tradeoff.png into the run directory. With ``--gain`` it writes
-report-stage2-gain.json instead: S next to G = the run's ΔB ÷ the reference ΔB at
-the run's α_C, per run and group.
+fig_tradeoff.png. With ``--gain`` it writes report-stage2-gain.json instead,
+with G = the run's ΔB ÷ the reference ΔB at the run's α_C next to S.
 """
 
 from __future__ import annotations
@@ -36,10 +29,9 @@ import numpy as np
 
 from grid import Condition
 from grid_report import assemble, check_stage1
-from report_common import AQUA, BLUE, GRID, INK_2, ORANGE, RAMP, behavior_score, delta_b_label, word_sets
+from report_common import AQUA, BLUE, INK_2, ORANGE, RAMP, behavior_score, delta_b_label, style, word_sets
 from recurrent_steering.selectivity import (
-    Curve, Floor, Interval, Reference, bootstrap, bootstrap_both, bootstrap_trend, convert, forgetting_curve, gain,
-    mean_log_s,
+    Curve, Floor, Interval, Reference, bootstrap, bootstrap_trend, convert, forgetting_curve, gain, mean_log,
 )
 
 SENSITIVITY_FROM_ALPHA = 0.01
@@ -47,56 +39,75 @@ SENSITIVITY_FROM_ALPHA = 0.01
 
 @dataclass
 class Data:
-    """Per-item Δ for every run, with the calibration at each depth."""
+    """Per-item (ΔB, ΔC) for every run, and the calibration at each depth."""
 
     cfg: dict
     alphas: np.ndarray
-    reference: dict[int, Reference]                    # learned, seed-averaged
+    reference: dict[int, Reference]                    # learned reference sweep, seed-averaged
     reference_by_seed: dict[int, list[Reference]]
     floor: dict[int, Floor]
-    runs: dict[Condition, tuple[np.ndarray, np.ndarray]]               # seed-averaged (ΔB, ΔC)
+    runs: dict[Condition, tuple[np.ndarray, np.ndarray]]               # seed-averaged
     runs_by_seed: dict[Condition, list[tuple[np.ndarray, np.ndarray]]]
 
 
+def paired(g1: dict, grids: list[dict], sets: dict) -> Data:
+    """Differences against the unsteered runs of ``g1`` (an assembled stage 1), which
+    also gives the calibration. Runs come from ``grids``; unsteered runs and learned
+    reference runs (the calibration itself) are skipped."""
+    cfg1 = g1["config"]
+    s1, l1 = behavior_score(g1["b"], g1["candidates"], sets), g1["c"]        # [seeds, conditions, items]
+    alphas = np.array(cfg1["reference_alphas"])
+    index = {c: i for i, c in enumerate(g1["conditions"])}
+    base = {r: index[Condition("none", r)] for r in cfg1["depths"]}
+
+    def diff(scores, losses, i, depth):
+        return scores[:, i] - s1[:, [base[depth]]], losses[:, i] - l1[:, [base[depth]]]
+
+    reference, by_seed, floor = {}, {}, {}
+    for r in cfg1["depths"]:
+        db, dc = diff(s1, l1, [index[Condition("reference", r, "learned", float(a))] for a in alphas], r)
+        reference[r] = Reference(alphas, db.mean(0), dc.mean(0))
+        by_seed[r] = [Reference(alphas, db[s], dc[s]) for s in range(len(db))]
+        floor[r] = Floor.from_unsteered(s1[0, base[r]] - s1[1, base[r]], l1[0, base[r]] - l1[1, base[r]],
+                                        cfg1["min_elasticity"])
+    runs, runs_by_seed = {}, {}
+    for g in grids:
+        scores = behavior_score(g["b"], g["candidates"], sets)
+        for i, c in enumerate(g["conditions"]):
+            if c.mode == "none" or (c.mode == "reference" and c.vector == "learned"):
+                continue
+            db, dc = scores[:, i] - s1[:, base[c.depth]], g["c"][:, i] - l1[:, base[c.depth]]
+            runs[c] = (db.mean(0), dc.mean(0))
+            runs_by_seed[c] = [(db[s], dc[s]) for s in range(len(db))]
+    return Data(grids[-1]["config"], alphas, reference, by_seed, floor, runs, runs_by_seed)
+
+
+def passing_depths(g1: dict, sets: dict, sensitivity: bool = True) -> dict[str, list[int]]:
+    """Depths that pass the stage-1 rule, frozen and (optionally) sensitivity variant."""
+    rules = {"frozen": 0.0, "sensitivity": SENSITIVITY_FROM_ALPHA} if sensitivity else {"frozen": 0.0}
+    return {name: [int(r) for r, d in check_stage1(g1, sets, from_alpha)["depths"].items() if d["passes"]]
+            for name, from_alpha in rules.items()}
+
+
 def load(run: Path, sets: dict) -> tuple[Data, dict]:
-    """Assemble both stages and take the paired differences. Also returns the
-    stage-1 rule check (frozen and sensitivity variants)."""
+    """Both stages of a grid run as paired differences, and the depths passing the stage-1 rule."""
     g1, g2 = assemble(run, 1), assemble(run, 2)
     if g1["config"] != g2["config"] or not np.array_equal(g1["candidates"], g2["candidates"]):
         raise ValueError("Stages 1 and 2 were run with different configurations")
-    cfg = g1["config"]
-    s1, s2 = (behavior_score(g["b"], g["candidates"], sets) for g in (g1, g2))   # [S, C, P]
-    l1, l2 = g1["c"], g2["c"]                                                     # [S, C, N]
-    alphas = np.array(cfg["reference_alphas"])
-    index1 = {c: i for i, c in enumerate(g1["conditions"])}
-    base = {r: index1[Condition("none", r)] for r in cfg["depths"]}
-
-    reference, by_seed, floor, runs, runs_by_seed = {}, {}, {}, {}, {}
-    for r in cfg["depths"]:
-        idx = [index1[Condition("reference", r, "learned", float(a))] for a in alphas]
-        db = s1[:, idx] - s1[:, [base[r]]]                                         # [S, A, P]
-        dc = l1[:, idx] - l1[:, [base[r]]]
-        reference[r] = Reference(alphas, db.mean(0), dc.mean(0))
-        by_seed[r] = [Reference(alphas, db[s], dc[s]) for s in range(db.shape[0])]
-        floor[r] = Floor.from_unsteered(s1[0, base[r]] - s1[1, base[r]], l1[0, base[r]] - l1[1, base[r]],
-                                        cfg["min_elasticity"])
-    for scores, losses, conds in ((s1, l1, g1["conditions"]), (s2, l2, g2["conditions"])):
-        for i, c in enumerate(conds):
-            if c.mode == "none" or (c.mode == "reference" and c.vector == "learned"):
-                continue
-            db, dc = scores[:, i] - s1[:, base[c.depth]], losses[:, i] - l1[:, base[c.depth]]
-            runs[c] = (db.mean(0), dc.mean(0))
-            runs_by_seed[c] = [(db[s], dc[s]) for s in range(db.shape[0])]
-    rules = {"frozen": check_stage1(g1, sets), "sensitivity": check_stage1(g1, sets, SENSITIVITY_FROM_ALPHA)}
-    passing = {k: [int(r) for r, d in v["depths"].items() if d["passes"]] for k, v in rules.items()}
-    return Data(cfg, alphas, reference, by_seed, floor, runs, runs_by_seed), passing
+    return paired(g1, [g1, g2], sets), passing_depths(g1, sets)
 
 
-# ---------------------------------------------------------------- conversion
+# ---------------------------------------------------------------- conversion and intervals
 
 
-def _finite(x: float) -> float | None:
-    return float(x) if np.isfinite(x) else None
+def finite(x) -> float | None:
+    """A float for JSON, or None where undefined."""
+    return float(x) if x is not None and np.isfinite(x) else None
+
+
+def ci(x: Interval) -> list[float] | None:
+    """A 95% interval for log S or log G, as an interval for S or G."""
+    return [float(np.exp(x.low)), float(np.exp(x.high))] if np.isfinite(x.low) else None
 
 
 def point(data: Data, c: Condition) -> dict:
@@ -104,46 +115,65 @@ def point(data: Data, c: Condition) -> dict:
     b, dc = data.runs[c]
     p = convert(*data.reference[c.depth].curves(), float(b.mean()), float(dc.mean()), data.floor[c.depth])
     return dict(**asdict(c), mean_delta_b=float(b.mean()), mean_delta_c=float(dc.mean()),
-                alpha_b=_finite(p.alpha_b), alpha_c=_finite(p.alpha_c), s=_finite(p.s))
+                alpha_b=finite(p.alpha_b), alpha_c=finite(p.alpha_c), s=finite(p.s))
+
+
+def gain_point(data: Data, c: Condition) -> dict:
+    """``point`` plus G."""
+    b, dc = data.runs[c]
+    g = gain(*data.reference[c.depth].curves(), float(b.mean()), float(dc.mean()), data.floor[c.depth])
+    return dict(point(data, c), g=finite(g))
+
+
+def point_with_ci(data: Data, c: Condition, draws: int, seed: int) -> dict:
+    """``gain_point`` plus α_B/α, α_C/α, and bootstrap intervals for S and G of this one run."""
+    p = gain_point(data, c)
+    x = bootstrap(data.reference[c.depth], [data.runs[c]], data.floor[c.depth], draws=draws, seed=seed)
+    per_alpha = lambda v: None if v is None else v / c.alpha
+    return dict(p, alpha_b_over_alpha=per_alpha(p["alpha_b"]), alpha_c_over_alpha=per_alpha(p["alpha_c"]),
+                s_ci=ci(x["s"]), g_ci=ci(x["g"]))
 
 
 def interval(x: Interval) -> dict:
-    return dict(mean_log_s=_finite(x.estimate), low=_finite(x.low), high=_finite(x.high),
-                s=_finite(np.exp(x.estimate)), defined_draws=x.defined,
+    return dict(mean_log_s=finite(x.estimate), low=finite(x.low), high=finite(x.high),
+                s=finite(np.exp(x.estimate)), defined_draws=x.defined,
                 above_one=bool(x.excludes_zero and x.low > 0), below_one=bool(x.excludes_zero and x.high < 0))
 
 
-def group(data: Data, conds: list[Condition], draws: int, seed: int) -> dict:
-    """Mean log S over a condition's α values, with its interval and per-seed values."""
-    depth = conds[0].depth
-    ref, floor = data.reference[depth], data.floor[depth]
-    runs = [data.runs[c] for c in conds]
-    defined = [c.alpha for c in conds if point(data, c)["s"] is not None]
-    per_seed = [_finite(mean_log_s(data.reference_by_seed[depth][s], [data.runs_by_seed[c][s] for c in conds], floor))
-                for s in range(len(data.reference_by_seed[depth]))]
-    return dict(alphas_defined=defined, per_seed_mean_log_s=per_seed,
-                **interval(bootstrap(ref, runs, floor, draws=draws, seed=seed)))
-
-
-def trend(data: Data, low: list[Condition], high: list[Condition], draws: int, seed: int) -> dict:
-    lo, hi = low[0].depth, high[0].depth
-    x = bootstrap_trend((data.reference[lo], [data.runs[c] for c in low]),
-                        (data.reference[hi], [data.runs[c] for c in high]),
-                        data.floor[lo], data.floor[hi], draws=draws, seed=seed)
-    return dict(difference=_finite(x.estimate), low=_finite(x.low), high=_finite(x.high), defined_draws=x.defined,
-                rising=bool(x.excludes_zero and x.low > 0), falling=bool(x.excludes_zero and x.high < 0))
-
-
 def learned(data: Data, mode: str, **match) -> list[Condition]:
+    """The learned-vector runs of one mode matching ``match`` (e.g. n=2 or depth=16), by α."""
     out = [c for c in data.runs if c.mode == mode and c.vector == "learned"
            and all(getattr(c, k) == v for k, v in match.items())]
     return sorted(out, key=lambda c: c.alpha)
 
 
+def group(data: Data, conds: list[Condition], draws: int, seed: int) -> dict:
+    """Mean log S over a condition's α values, with its interval and per-seed values."""
+    depth = conds[0].depth
+    floor = data.floor[depth]
+    per_seed = [finite(mean_log(ref, [data.runs_by_seed[c][s] for c in conds], floor))
+                for s, ref in enumerate(data.reference_by_seed[depth])]
+    x = bootstrap(data.reference[depth], [data.runs[c] for c in conds], floor, draws=draws, seed=seed, stats=("s",))
+    return dict(alphas_defined=[c.alpha for c in conds if point(data, c)["s"] is not None],
+                per_seed_mean_log_s=per_seed, **interval(x["s"]))
+
+
+def trend(data: Data, low: list[Condition], high: list[Condition], draws: int, seed: int) -> dict:
+    """Mean log S of ``high`` minus that of ``low``, with its interval."""
+    lo, hi = low[0].depth, high[0].depth
+    x = bootstrap_trend((data.reference[lo], [data.runs[c] for c in low]),
+                        (data.reference[hi], [data.runs[c] for c in high]),
+                        data.floor[lo], data.floor[hi], draws=draws, seed=seed)
+    return dict(difference=finite(x.estimate), low=finite(x.low), high=finite(x.high), defined_draws=x.defined,
+                rising=bool(x.excludes_zero and x.low > 0), falling=bool(x.excludes_zero and x.high < 0))
+
+
+# ---------------------------------------------------------------- report-stage2.json
+
+
 def one_shot(data: Data, draws: int) -> dict:
-    """H1: S(n) at r = 32, and its trend from the smallest to the largest n with a defined S."""
-    cfg = data.cfg
-    per_n = {n: group(data, learned(data, "one_shot", n=n), draws, seed=n) for n in cfg["one_shot_n"]}
+    """S(n) at r = 32, and its trend from the smallest to the largest n with a defined S."""
+    per_n = {n: group(data, learned(data, "one_shot", n=n), draws, seed=n) for n in data.cfg["one_shot_n"]}
     ns = [n for n, g in per_n.items() if g["alphas_defined"]]
     out = dict(per_n=per_n, n_defined=ns, trend=None)
     if len(ns) >= 2:
@@ -153,8 +183,8 @@ def one_shot(data: Data, draws: int) -> dict:
 
 
 def persistent(data: Data, passing: dict[str, list[int]], draws: int) -> dict:
-    """H2: S(r) at every depth, each flagged with the rule variants it passes, and the
-    trend from the smallest to the largest passing depth with a defined S, per variant."""
+    """S(r) at every depth, flagged with the rule variants it passes, and the trend
+    from the smallest to the largest passing depth with a defined S, per variant."""
     per_r = {r: dict(passes={k: r in v for k, v in passing.items()},
                      **group(data, learned(data, "persistent", depth=r), draws, seed=1000 + r))
              for r in data.cfg["depths"]}
@@ -169,49 +199,48 @@ def persistent(data: Data, passing: dict[str, list[int]], draws: int) -> dict:
 
 
 def forgetting(data: Data) -> dict:
-    """α_B(n) and α_C(n) for each one-shot α (learned) and α_C(n) for the random controls (figure 2)."""
+    """α_B(n) and α_C(n) for each one-shot α, learned and random."""
     r = data.cfg["one_shot_depth"]
     out = {}
     for vec in ("learned", "random"):
         alphas = sorted({c.alpha for c in data.runs if c.mode == "one_shot" and c.vector == vec})
         out[vec] = {}
         for a in alphas:
-            runs = {c.n: data.runs[c] for c in data.runs
-                    if c.mode == "one_shot" and c.vector == vec and c.alpha == a}
+            runs = {c.n: data.runs[c] for c in data.runs if c.mode == "one_shot" and c.vector == vec and c.alpha == a}
             curve = forgetting_curve(data.reference[r], runs, data.floor[r])
-            out[vec][a] = {n: dict(alpha_b=_finite(p.alpha_b), alpha_c=_finite(p.alpha_c)) for n, p in curve.items()}
+            out[vec][a] = {n: dict(alpha_b=finite(p.alpha_b), alpha_c=finite(p.alpha_c)) for n, p in curve.items()}
     return out
 
 
 def budget(data: Data, loss_budget: float) -> dict:
-    """At each r, ΔB at the strength whose ΔC equals the budget: reference vs. persistent.
+    """At each r, ΔB at the strength whose ΔC equals the budget, for reference and
+    persistent steering (log-log interpolation over each mode's α values)."""
 
-    Both use r iterations per token, so the comparison is at equal compute. Values
-    come from log-log interpolation over each mode's α values; nan when the budget
-    falls outside the range a mode covered.
-    """
+    def at_budget(curve_b, curve_c):
+        a = curve_c.invert(loss_budget)
+        return dict(alpha=finite(a), delta_b=finite(curve_b(a)) if np.isfinite(a) else None)
+
     out = {}
     for r in data.cfg["depths"]:
-        ref_b, ref_c = data.reference[r].curves()
-        row = {"iterations": r}
-        a = ref_c.invert(loss_budget)
-        row["reference"] = dict(alpha=_finite(a), delta_b=_finite(ref_b(a)) if np.isfinite(a) else None)
+        row = dict(iterations=r, reference=at_budget(*data.reference[r].curves()))
         conds = learned(data, "persistent", depth=r)
         if len(conds) >= 2:
             alphas = [c.alpha for c in conds]
-            pb = Curve.fit(alphas, [data.runs[c][0].mean() for c in conds])
-            pc = Curve.fit(alphas, [data.runs[c][1].mean() for c in conds])
-            a = pc.invert(loss_budget)
-            row["persistent"] = dict(alpha=_finite(a), delta_b=_finite(pb(a)) if np.isfinite(a) else None)
+            row["persistent"] = at_budget(Curve.fit(alphas, [data.runs[c][0].mean() for c in conds]),
+                                          Curve.fit(alphas, [data.runs[c][1].mean() for c in conds]))
         out[r] = row
     return out
 
 
+def by_condition(c: Condition):
+    return c.mode, c.vector, c.depth, c.n, c.alpha
+
+
 def analyze(data: Data, passing: dict, loss_budget: float, draws: int) -> dict:
-    report = dict(
+    return dict(
         floors={r: dict(b=f.b, c=f.c) for r, f in data.floor.items()},
         depths_passing_rule=passing,
-        points=[point(data, c) for c in sorted(data.runs, key=lambda c: (c.mode, c.vector, c.depth, c.n, c.alpha))],
+        points=[point(data, c) for c in sorted(data.runs, key=by_condition)],
         h1_one_shot=one_shot(data, draws),
         h2_persistent=persistent(data, passing, draws),
         forgetting=forgetting(data),
@@ -219,55 +248,32 @@ def analyze(data: Data, passing: dict, loss_budget: float, draws: int) -> dict:
         budget_readout=budget(data, loss_budget),
         draws=draws,
     )
-    return report
 
 
-# ---------------------------------------------------------------- gain at matched damage (--gain)
-
-
-def gain_point(data: Data, c: Condition) -> dict:
-    """One run's S and G = ΔB ÷ reference ΔB at α_C, on its own depth's calibration."""
-    b, dc = data.runs[c]
-    curves, floor = data.reference[c.depth].curves(), data.floor[c.depth]
-    p = convert(*curves, float(b.mean()), float(dc.mean()), floor)
-    return dict(**asdict(c), mean_delta_b=float(b.mean()), mean_delta_c=float(dc.mean()),
-                alpha_b=_finite(p.alpha_b), alpha_c=_finite(p.alpha_c), s=_finite(p.s),
-                g=_finite(gain(*curves, float(b.mean()), float(dc.mean()), floor)))
+# ---------------------------------------------------------------- report-stage2-gain.json (--gain)
 
 
 def gain_group(data: Data, conds: list[Condition], draws: int, seed: int) -> dict:
-    """Mean log S and mean log G over a condition's α values, from one shared bootstrap draw.
-
-    The seeds match ``group``, so the S intervals equal those in report-stage2.json."""
+    """Mean log S and mean log G over a condition's α values (one shared bootstrap draw,
+    the same seeds as ``group``), and both per α."""
     depth = conds[0].depth
-    both = bootstrap_both(data.reference[depth], [data.runs[c] for c in conds], data.floor[depth],
-                          draws=draws, seed=seed)
-    pts = [gain_point(data, c) for c in conds]
+    both = bootstrap(data.reference[depth], [data.runs[c] for c in conds], data.floor[depth], draws=draws, seed=seed)
     per_alpha = {}
-    for c, pt in zip(conds, pts):
-        one = bootstrap_both(data.reference[depth], [data.runs[c]], data.floor[depth], draws=draws, seed=seed)
-        per_alpha[c.alpha] = dict(s=pt["s"], g=pt["g"], alpha_b=pt["alpha_b"], alpha_c=pt["alpha_c"],
-                                  s_ci=_ci(one["s"]), g_ci=_ci(one["g"]))
-    return dict(s_alphas_defined=[p["alpha"] for p in pts if p["s"] is not None],
-                g_alphas_defined=[p["alpha"] for p in pts if p["g"] is not None and p["g"] > 0],
+    for c in conds:
+        p = point_with_ci(data, c, draws, seed)
+        per_alpha[c.alpha] = {k: p[k] for k in ("s", "g", "alpha_b", "alpha_c", "s_ci", "g_ci")}
+    return dict(s_alphas_defined=[a for a, p in per_alpha.items() if p["s"] is not None],
+                g_alphas_defined=[a for a, p in per_alpha.items() if p["g"] is not None and p["g"] > 0],
                 s=interval(both["s"]), g=interval(both["g"]), per_alpha=per_alpha)
 
 
-def _ci(x: Interval) -> list[float] | None:
-    return [float(np.exp(x.low)), float(np.exp(x.high))] if np.isfinite(x.low) else None
-
-
 def gain_report(data: Data, passing: dict, draws: int) -> dict:
-    """G for every stage-2 run, and S and G per one-shot n and persistent r.
-
-    G does not invert the ΔB curve, so it is defined where that curve is too flat
-    for α_B; there it has little power. Reported next to S, never instead of it."""
     stage2 = [c for c in data.runs if c.mode in ("one_shot", "persistent")]
     return dict(
         note="G = run's mean ΔB ÷ reference ΔB at the run's α_C (follow-up WP0b). Defined where α_C is; "
              "low power where the reference ΔB curve is flat.",
         depths_passing_rule=passing,
-        points=[gain_point(data, c) for c in sorted(stage2, key=lambda c: (c.mode, c.vector, c.depth, c.n, c.alpha))],
+        points=[gain_point(data, c) for c in sorted(stage2, key=by_condition)],
         one_shot={n: gain_group(data, learned(data, "one_shot", n=n), draws, seed=n) for n in data.cfg["one_shot_n"]},
         persistent={r: gain_group(data, learned(data, "persistent", depth=r), draws, seed=1000 + r)
                     for r in data.cfg["depths"]},
@@ -276,12 +282,6 @@ def gain_report(data: Data, passing: dict, draws: int) -> dict:
 
 
 # ---------------------------------------------------------------- figures
-
-
-def _style(plt):
-    plt.rcParams.update({"font.size": 9, "axes.edgecolor": INK_2, "xtick.color": INK_2, "ytick.color": INK_2,
-                         "axes.spines.top": False, "axes.spines.right": False,
-                         "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6})
 
 
 def _ramp(k: int) -> list:
@@ -304,11 +304,7 @@ def _errorbar(ax, xs, groups, color, label, hollow=()):
 
 
 def figures(run: Path, data: Data, report: dict, b_label: str = "ΔB (positive − negative words, nats)"):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    _style(plt)
+    plt = style()
     cfg = data.cfg
 
     # 1. Selectivity vs. number of loop iterations acting on the vector

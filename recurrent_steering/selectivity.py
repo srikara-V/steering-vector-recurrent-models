@@ -1,40 +1,21 @@
-"""Selectivity S = α_B / α_C.
+"""Selectivity S = α_B / α_C, the gain G, and their bootstrap intervals.
 
-All inputs are *paired differences* (steered minus unsteered, same depth, same
-starting state), one value per item, already averaged over starting states:
+Inputs are paired per-item differences (steered minus unsteered, same depth and
+starting state, averaged over starting states): ΔB per behavior prompt and ΔC per
+neutral passage.
 
-* ΔB: one value per behavior prompt (refusal-minus-compliance log-prob gap).
-* ΔC: one value per neutral passage (mean next-token loss).
-
-At each depth, the reference α sweep gives the calibration curves ΔB(α) and
-ΔC(α). Each is made monotone (non-decreasing) by isotonic regression on the
-item means and interpolated piecewise-linearly in log Δ against log α, which is
-exact for any power law Δ ∝ α^k. Steering effects grow roughly like α and damage
-roughly like α², so plain interpolation in Δ would bias S away from 1 for a run
-that is merely a shrunken reference vector between two grid points. Only the
-positive part of a curve is used.
-
-Where a curve saturates, inverting it is ill-conditioned: a small change in Δ
-maps to a large change in α, and interpolation error grows. On saturating test
-curves the bias in S stays under about 2% with 8 log-spaced α values and under 1%
-with 12, as long as the local log-log slope is at least 0.5. Each inversion therefore
-reports the curve's local log-log slope (its elasticity), and ``Floor`` can
-require a minimum, so saturated stretches give an undefined α rather than a
-biased one. Any other run at that
-depth is converted to α_B (the reference α with the same mean ΔB) and α_C (the
-reference α with the same mean ΔC), and S = α_B / α_C. S is defined only where
-both means clear the noise floor and lie inside the calibrated range.
-
-A second statistic does not invert the ΔB curve: the gain at matched damage,
-G = (run's mean ΔB) ÷ (reference ΔB at α_C). G = 1 on the reference curve and
-G > 1 above it. It stays defined where the ΔB curve is too flat to invert, but
-has little power there. For a linear ΔB curve G equals S.
-
-Uncertainty: a paired bootstrap resamples prompts and passages (the same
-draw for the calibration runs and the run being converted) and recomputes
-everything. A hypothesis is supported when the 95% interval of the mean log S
-over a condition's α values excludes 0; a depth trend when the interval of
-the difference in mean log S between the largest and smallest depth does.
+* Calibration. At each depth the reference α sweep gives the mean curves ΔB(α) and
+  ΔC(α). Each is made non-decreasing (isotonic regression) and interpolated linearly
+  in log Δ against log α, which is exact for any power law. Only the positive part
+  of a curve is used.
+* Conversion. A run's mean ΔB maps to α_B, the reference α with the same ΔB, and its
+  mean ΔC to α_C; S = α_B / α_C. Each α is undefined (nan) below the noise floor,
+  outside the calibrated range, or where the curve's log-log slope is below
+  ``Floor.min_elasticity``: inverting a saturated curve is unreliable.
+* Gain. G = run's mean ΔB ÷ reference ΔB at α_C. It does not invert the ΔB curve.
+* Uncertainty. A paired bootstrap resamples prompts and passages, with one shared
+  draw for the calibration and the runs, and reports the 95% interval of the mean
+  log S over a condition's α values.
 """
 
 from __future__ import annotations
@@ -43,6 +24,9 @@ from dataclasses import dataclass
 from typing import Mapping, Sequence
 
 import numpy as np
+
+NAN = float("nan")
+LEVEL = 0.95   # bootstrap interval coverage
 
 
 def isotonic(y: Sequence[float]) -> np.ndarray:
@@ -64,59 +48,58 @@ class Curve:
     values: np.ndarray   # isotonic fit of the mean Δ at each α
 
     @classmethod
-    def fit(cls, alphas: Sequence[float], means: Sequence[float]) -> "Curve":
-        alphas = np.asarray(alphas, dtype=float)
-        means = np.asarray(means, dtype=float)
+    def fit(cls, alphas: Sequence[float], means: Sequence[float]) -> Curve:
+        alphas, means = np.asarray(alphas, dtype=float), np.asarray(means, dtype=float)
         if alphas.ndim != 1 or alphas.shape != means.shape or len(alphas) < 2:
             raise ValueError("Need matching 1-D arrays with at least two α values")
         if (alphas <= 0).any() or (np.diff(alphas) <= 0).any():
             raise ValueError("Reference α values must be positive and strictly increasing")
         return cls(alphas, isotonic(means))
 
-    @property
-    def _positive(self) -> np.ndarray:
-        return self.values > 0
+    def _positive(self) -> tuple[np.ndarray, np.ndarray]:
+        keep = self.values > 0
+        return self.alphas[keep], self.values[keep]
+
+    def _levels(self) -> tuple[np.ndarray, np.ndarray]:
+        """The distinct positive Δ levels and the mean log α of each.
+
+        Flat stretches of the isotonic fit collapse to one level at the mean of their log α."""
+        a, v = self._positive()
+        levels, inverse = np.unique(v, return_inverse=True)
+        return levels, np.bincount(inverse, np.log(a)) / np.bincount(inverse)
 
     @property
     def range(self) -> tuple[float, float]:
-        """The calibrated Δ range (positive part of the curve); nan if under two points."""
-        v = self.values[self._positive]
-        return (float(v[0]), float(v[-1])) if len(v) >= 2 else (float("nan"), float("nan"))
+        """The calibrated Δ range (the positive part of the curve); nan under two points."""
+        _, v = self._positive()
+        return (float(v[0]), float(v[-1])) if len(v) >= 2 else (NAN, NAN)
+
+    def _in_range(self, value: float) -> bool:
+        low, high = self.range
+        return bool(np.isfinite(value) and low <= value <= high)
 
     def __call__(self, alpha: float) -> float:
         """Δ at α by log-log interpolation; nan outside the positive, calibrated part."""
-        a, v = self.alphas[self._positive], self.values[self._positive]
+        a, v = self._positive()
         if len(v) < 2 or not a[0] <= alpha <= a[-1]:
-            return float("nan")
+            return NAN
         return float(np.exp(np.interp(np.log(alpha), np.log(a), np.log(v))))
 
     def invert(self, value: float) -> float:
-        """The reference α that gives this Δ; nan outside the calibrated Δ range.
-
-        Flat stretches of the isotonic fit (pooled α values) are collapsed to the
-        mean of their log α, so a Δ that falls exactly on one maps to its centre.
-        """
-        low, high = self.range
-        if not np.isfinite(value) or not low <= value <= high:
-            return float("nan")
-        a, v = self.alphas[self._positive], self.values[self._positive]
-        levels, inverse = np.unique(v, return_inverse=True)
-        log_alpha = np.bincount(inverse, np.log(a)) / np.bincount(inverse)
+        """The reference α that gives this Δ; nan outside the calibrated range."""
+        if not self._in_range(value):
+            return NAN
+        levels, log_alpha = self._levels()
         if len(levels) == 1:
             return float(np.exp(log_alpha[0]))
         return float(np.exp(np.interp(np.log(value), np.log(levels), log_alpha)))
 
     def elasticity(self, value: float) -> float:
-        """Local d log Δ / d log α of the segment containing this Δ; nan outside the range.
-
-        1 for a linear curve, 2 for a quadratic one, near 0 where the curve saturates.
-        """
-        low, high = self.range
-        if not np.isfinite(value) or not low <= value <= high:
-            return float("nan")
-        a, v = self.alphas[self._positive], self.values[self._positive]
-        levels, inverse = np.unique(v, return_inverse=True)
-        log_alpha = np.bincount(inverse, np.log(a)) / np.bincount(inverse)
+        """Local d log Δ / d log α at this Δ: 1 for a linear curve, 2 for a quadratic one,
+        near 0 where the curve saturates; nan outside the calibrated range."""
+        if not self._in_range(value):
+            return NAN
+        levels, log_alpha = self._levels()
         if len(levels) == 1:
             return 0.0
         k = min(int(np.searchsorted(levels, value, side="right")) - 1, len(levels) - 2)
@@ -132,6 +115,7 @@ class Reference:
     delta_c: np.ndarray  # (n_alpha, n_passages)
 
     def curves(self, prompts=None, passages=None) -> tuple[Curve, Curve]:
+        """The ΔB and ΔC curves, optionally on a resample of the prompts and passages."""
         b = self.delta_b if prompts is None else self.delta_b[:, prompts]
         c = self.delta_c if passages is None else self.delta_c[:, passages]
         return Curve.fit(self.alphas, b.mean(axis=1)), Curve.fit(self.alphas, c.mean(axis=1))
@@ -139,28 +123,22 @@ class Reference:
 
 @dataclass(frozen=True)
 class Floor:
-    """Validity thresholds at one depth: noise floors for the mean ΔB and mean ΔC,
-    and the smallest calibration-curve elasticity at which an inversion is trusted.
-
-    Estimate the floors from the per-item difference between two unsteered runs with
-    different starting states, e.g. ``Floor.from_unsteered(b_seed0 - b_seed1, c_seed0 - c_seed1)``.
-    """
+    """Noise floors for the mean ΔB and ΔC at one depth, and the smallest curve
+    elasticity at which an inversion is trusted."""
 
     b: float
     c: float
     min_elasticity: float = 0.0
 
     @classmethod
-    def from_unsteered(cls, b_diff: np.ndarray, c_diff: np.ndarray, min_elasticity: float = 0.0,
-                       standard_errors: float = 2.0) -> "Floor":
-        """Each floor is the larger of |mean difference| and ``standard_errors`` standard
-        errors of that mean, so a mean that happens to be near 0 does not set a floor
-        below the sampling noise."""
+    def from_unsteered(cls, b_diff: np.ndarray, c_diff: np.ndarray, min_elasticity: float = 0.0) -> Floor:
+        """From the per-item difference between two unsteered runs with different starting
+        states. Each floor is the larger of |mean difference| and two standard errors of it."""
 
         def one(diff):
             diff = np.asarray(diff, dtype=float).ravel()
             se = diff.std(ddof=1) / np.sqrt(len(diff)) if len(diff) > 1 else 0.0
-            return max(abs(float(diff.mean())), standard_errors * float(se))
+            return max(abs(float(diff.mean())), 2.0 * float(se))
 
         return cls(one(b_diff), one(c_diff), min_elasticity)
 
@@ -180,66 +158,46 @@ class Point:
 
 
 def convert(curve_b: Curve, curve_c: Curve, mean_b: float, mean_c: float, floor: Floor | None = None) -> Point:
-    """α_B and α_C for one run; each is nan if its Δ is below the floor, out of range,
-    or on a stretch of the curve flatter than ``floor.min_elasticity``."""
+    """α_B and α_C for one run; each is nan below the floor, out of range, or on a
+    stretch of its curve flatter than ``floor.min_elasticity``."""
 
     def one(curve, mean, threshold):
         if floor is not None and (mean <= threshold or not curve.elasticity(mean) >= floor.min_elasticity):
-            return float("nan")
+            return NAN
         return curve.invert(mean)
 
     return Point(one(curve_b, mean_b, floor.b if floor else 0.0), one(curve_c, mean_c, floor.c if floor else 0.0))
 
 
 def gain(curve_b: Curve, curve_c: Curve, mean_b: float, mean_c: float, floor: Floor | None = None) -> float:
-    """Gain at matched damage, G = (run's mean ΔB) ÷ (reference ΔB at the run's α_C).
-
-    α_C is found exactly as in ``convert`` (ΔC above the floor, in range, on a
-    stretch at least ``floor.min_elasticity`` steep). The ΔB curve is evaluated,
-    not inverted, so G stays defined where that curve is too flat to invert; there
-    it has little power to tell runs apart. G = 1 on the reference curve. nan when
-    α_C is undefined or the reference ΔB curve is not positive at α_C.
-    """
+    """G = (run's mean ΔB) ÷ (reference ΔB at the run's α_C); nan where α_C is undefined."""
     alpha_c = convert(curve_b, curve_c, mean_b, mean_c, floor).alpha_c
-    if not np.isfinite(alpha_c):
-        return float("nan")
-    return float(mean_b / curve_b(alpha_c))
+    return float(mean_b / curve_b(alpha_c)) if np.isfinite(alpha_c) else NAN
 
 
-def _log_s(curve_b, curve_c, mean_b, mean_c, floor):
-    return convert(curve_b, curve_c, mean_b, mean_c, floor).log_s
-
-
-def _log_g(curve_b, curve_c, mean_b, mean_c, floor):
+def _log_stat(stat: str, curve_b: Curve, curve_c: Curve, mean_b: float, mean_c: float, floor) -> float:
+    """log S or log G of one run (nan where undefined)."""
+    if stat == "s":
+        return convert(curve_b, curve_c, mean_b, mean_c, floor).log_s
     g = gain(curve_b, curve_c, mean_b, mean_c, floor)
-    return float(np.log(g)) if g > 0 else float("nan")
+    return float(np.log(g)) if g > 0 else NAN
 
 
-STATISTICS = {"s": _log_s, "g": _log_g}
+def mean_log(reference: Reference, runs: Sequence[tuple[np.ndarray, np.ndarray]], floor: Floor | None = None,
+             stat: str = "s", prompts=None, passages=None) -> float:
+    """Mean log S (or log G) over a condition's runs, one per α, skipping undefined ones.
 
-
-def _mean_log(stat, reference: Reference, runs, floor, prompts=None, passages=None) -> float:
+    ``runs`` holds (ΔB per prompt, ΔC per passage) pairs; ``prompts`` and ``passages``
+    optionally resample the items."""
     curve_b, curve_c = reference.curves(prompts, passages)
     values = []
     for b, c in runs:
         b = b if prompts is None else b[prompts]
         c = c if passages is None else c[passages]
-        value = stat(curve_b, curve_c, float(b.mean()), float(c.mean()), floor)
+        value = _log_stat(stat, curve_b, curve_c, float(b.mean()), float(c.mean()), floor)
         if np.isfinite(value):
             values.append(value)
-    return float(np.mean(values)) if values else float("nan")
-
-
-def mean_log_s(reference: Reference, runs: Sequence[tuple[np.ndarray, np.ndarray]], floor: Floor | None = None,
-               prompts=None, passages=None) -> float:
-    """Mean log S over a condition's runs (its α values), skipping undefined ones."""
-    return _mean_log(_log_s, reference, runs, floor, prompts, passages)
-
-
-def mean_log_g(reference: Reference, runs: Sequence[tuple[np.ndarray, np.ndarray]], floor: Floor | None = None,
-               prompts=None, passages=None) -> float:
-    """Mean log G over a condition's runs, skipping undefined (or non-positive) ones."""
-    return _mean_log(_log_g, reference, runs, floor, prompts, passages)
+    return float(np.mean(values)) if values else NAN
 
 
 @dataclass(frozen=True)
@@ -254,82 +212,62 @@ class Interval:
         return bool(np.isfinite(self.low) and (self.low > 0 or self.high < 0))
 
 
-def _interval(estimate: float, draws: list[float], level: float) -> Interval:
+def _interval(estimate: float, draws: list[float]) -> Interval:
     draws = np.asarray(draws, dtype=float)
     ok = draws[np.isfinite(draws)]
     if not len(ok):
-        return Interval(estimate, float("nan"), float("nan"), 0.0)
-    tail = (1 - level) / 2 * 100
+        return Interval(estimate, NAN, NAN, 0.0)
+    tail = (1 - LEVEL) / 2 * 100
     low, high = np.percentile(ok, [tail, 100 - tail])
     return Interval(estimate, float(low), float(high), len(ok) / len(draws))
 
 
-def bootstrap(reference: Reference, runs: Sequence[tuple[np.ndarray, np.ndarray]], floor: Floor | None = None,
-              draws: int = 2000, level: float = 0.95, seed: int = 0) -> Interval:
-    """Paired bootstrap interval for the mean log S of one condition at one depth.
-
-    The set of α values whose S is defined is fixed on the full data, so draws
-    differ only in sampling, not in which runs are averaged.
-    """
-    return bootstrap_both(reference, runs, floor, draws, level, seed, statistics=("s",))["s"]
-
-
-def bootstrap_both(reference: Reference, runs: Sequence[tuple[np.ndarray, np.ndarray]], floor: Floor | None = None,
-                   draws: int = 2000, level: float = 0.95, seed: int = 0,
-                   statistics: Sequence[str] = ("s", "g")) -> dict[str, Interval]:
-    """Paired bootstrap intervals for the mean log S and the mean log G of one condition,
-    from one shared draw of prompts and passages (the same draws ``bootstrap`` makes).
-
-    Each statistic keeps the α values where it is defined on the full data.
-    """
-    n_b, n_c = reference.delta_b.shape[1], reference.delta_c.shape[1]
+def _defined(stat: str, reference: Reference, runs, floor) -> list:
+    """The runs whose statistic is defined on the full data. Draws average over these
+    runs only, so they differ in sampling, not in which α values are included."""
     curve_b, curve_c = reference.curves()
-    kept = {k: [run for run in runs
-                if np.isfinite(STATISTICS[k](curve_b, curve_c, float(run[0].mean()), float(run[1].mean()), floor))]
-            for k in statistics}
-    estimate = {k: _mean_log(STATISTICS[k], reference, kept[k], floor) for k in statistics}
+    return [run for run in runs
+            if np.isfinite(_log_stat(stat, curve_b, curve_c, float(run[0].mean()), float(run[1].mean()), floor))]
+
+
+def bootstrap(reference: Reference, runs: Sequence[tuple[np.ndarray, np.ndarray]], floor: Floor | None = None,
+              draws: int = 2000, seed: int = 0, stats: Sequence[str] = ("s", "g")) -> dict[str, Interval]:
+    """Paired bootstrap intervals for the mean log S and mean log G of one condition at
+    one depth. Every statistic uses the same draws of prompts and passages."""
+    n_b, n_c = reference.delta_b.shape[1], reference.delta_c.shape[1]
+    kept = {k: _defined(k, reference, runs, floor) for k in stats}
     rng = np.random.default_rng(seed)
-    values = {k: [] for k in statistics}
+    values = {k: [] for k in stats}
     for _ in range(draws):
         prompts, passages = rng.integers(0, n_b, n_b), rng.integers(0, n_c, n_c)
-        for k in statistics:
-            values[k].append(_mean_log(STATISTICS[k], reference, kept[k], floor, prompts, passages))
-    return {k: _interval(estimate[k], values[k], level) for k in statistics}
+        for k in stats:
+            values[k].append(mean_log(reference, kept[k], floor, k, prompts, passages))
+    return {k: _interval(mean_log(reference, kept[k], floor, k), values[k]) for k in stats}
 
 
 def bootstrap_trend(low: tuple[Reference, Sequence], high: tuple[Reference, Sequence], floor_low: Floor | None = None,
-                    floor_high: Floor | None = None, draws: int = 2000, level: float = 0.95, seed: int = 0) -> Interval:
-    """Interval for mean log S at the largest depth minus that at the smallest.
+                    floor_high: Floor | None = None, draws: int = 2000, seed: int = 0) -> Interval:
+    """Interval for mean log S at the larger depth minus that at the smaller one.
 
-    ``low`` and ``high`` are (reference, runs) pairs. Every run is scored on the
-    same prompts and passages, so one index draw is shared by both depths.
-    """
+    ``low`` and ``high`` are (reference, runs) pairs scored on the same items, so one
+    draw of prompts and passages is shared by both depths."""
     (ref_lo, runs_lo), (ref_hi, runs_hi) = low, high
     n_b, n_c = ref_lo.delta_b.shape[1], ref_lo.delta_c.shape[1]
     if (n_b, n_c) != (ref_hi.delta_b.shape[1], ref_hi.delta_c.shape[1]):
         raise ValueError("Both depths must be scored on the same prompts and passages")
+    runs_lo, runs_hi = _defined("s", ref_lo, runs_lo, floor_low), _defined("s", ref_hi, runs_hi, floor_high)
 
-    def defined(reference, runs, floor):
-        curve_b, curve_c = reference.curves()
-        return [run for run in runs
-                if np.isfinite(convert(curve_b, curve_c, float(run[0].mean()), float(run[1].mean()), floor).log_s)]
+    def difference(prompts=None, passages=None):
+        return (mean_log(ref_hi, runs_hi, floor_high, "s", prompts, passages)
+                - mean_log(ref_lo, runs_lo, floor_low, "s", prompts, passages))
 
-    runs_lo, runs_hi = defined(ref_lo, runs_lo, floor_low), defined(ref_hi, runs_hi, floor_high)
-    estimate = mean_log_s(ref_hi, runs_hi, floor_high) - mean_log_s(ref_lo, runs_lo, floor_low)
     rng = np.random.default_rng(seed)
-    values = []
-    for _ in range(draws):
-        prompts, passages = rng.integers(0, n_b, n_b), rng.integers(0, n_c, n_c)
-        values.append(mean_log_s(ref_hi, runs_hi, floor_high, prompts, passages)
-                      - mean_log_s(ref_lo, runs_lo, floor_low, prompts, passages))
-    return _interval(estimate, values, level)
+    values = [difference(rng.integers(0, n_b, n_b), rng.integers(0, n_c, n_c)) for _ in range(draws)]
+    return _interval(difference(), values)
 
 
 def forgetting_curve(reference: Reference, runs: Mapping[int, tuple[np.ndarray, np.ndarray]],
                      floor: Floor | None = None) -> dict[int, Point]:
-    """α_B(n) and α_C(n) for one-shot runs keyed by n (the forgetting figure).
-
-    For random-direction runs only α_C is meaningful; α_B will be nan.
-    """
+    """α_B(n) and α_C(n) for one-shot runs keyed by n. For a random direction only α_C is meaningful."""
     curve_b, curve_c = reference.curves()
     return {n: convert(curve_b, curve_c, float(b.mean()), float(c.mean()), floor) for n, (b, c) in sorted(runs.items())}
