@@ -1,4 +1,4 @@
-"""Follow-up WP2 analysis (experiments/alignment_tax/window_analysis.py).
+"""Window analysis (experiments/window_analysis.py).
 
 The predictions must sum the one-shot forgetting curve as documented, and the
 whole pipeline must run on the tiny model with the exact reproduction checks at 0.
@@ -11,7 +11,7 @@ import unittest
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments" / "alignment_tax"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import grid  # noqa: E402

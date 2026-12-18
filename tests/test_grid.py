@@ -1,4 +1,4 @@
-"""The main grid runner (experiments/alignment_tax/grid.py) on a tiny random Huginn.
+"""The main grid runner (experiments/grid.py) on a tiny random Huginn.
 
 Every readout must equal the full, uncached forward pass with the same starting
 state, the split into parts must not change any number, and the report must
@@ -14,7 +14,7 @@ import unittest
 import numpy as np
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments" / "alignment_tax"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments"))
 
 import grid  # noqa: E402
 import grid_report  # noqa: E402
@@ -82,16 +82,21 @@ class GridTests(unittest.TestCase):
                 self.assertTrue(all(a[1] == b[0] for a, b in zip(covered, covered[1:])))
 
     def test_named_configs(self):
-        """The sentiment config is still grid-v1's frozen one; the refusal config differs only where WP1 says."""
-        frozen = json.loads((Path(__file__).resolve().parents[1] / "experiments" / "alignment_tax" / "results"
-                             / "grid-v1" / "config.json").read_text())["config"]
-        self.assertEqual(json.loads(json.dumps(grid.CONFIGS["sentiment"])), frozen)
+        """Every named config is still the one its run recorded; the refusal config differs from sentiment
+        only in the vectors and the persistent α values."""
+        results = Path(__file__).resolve().parents[1] / "experiments" / "results"
+        runs = {"sentiment": "grid-v1", "refusal": "grid-refusal-v1", "window": "window-v1",
+                "embed-pilot": "embed-pilot-v1", "embed": "embed-v1"}
+        self.assertEqual(set(runs), set(grid.CONFIGS))
+        for name, run in runs.items():
+            frozen = json.loads((results / run / "config.json").read_text())["config"]
+            self.assertEqual(json.loads(json.dumps(grid.CONFIGS[name])), frozen, name)
         refusal = grid.CONFIGS["refusal"]
         changed = {k for k in refusal if refusal[k] != grid.CONFIG[k]}
         self.assertEqual(changed, {"behavior", "vectors_run", "vectors_sha256", "persistent_alphas",
                                    "persistent_random_alphas"})
         self.assertEqual(len(grid.conditions(2, refusal)), 8 * 4 + 8 * 2 + 5 * 5 + 5 * 2)
-        data = Path(__file__).resolve().parents[1] / "experiments" / "alignment_tax" / "data"
+        data = Path(__file__).resolve().parents[1] / "experiments" / "data"
         self.assertEqual(grid.item_counts(data, refusal), {"prompts": 200, "passages": 200})
 
     def test_one_sided_scores(self):
@@ -119,12 +124,8 @@ class GridTests(unittest.TestCase):
         self.assertEqual(len(grid.conditions(2, window)), 8 * 6 + 2 * 5 * 6 + 3)
         self.assertEqual(window["check_reference_alphas"], [0.05024, 0.10841, 0.23392])
         self.assertFalse(any(k.startswith(("one_shot", "persistent")) for k in window))
-        refusal = grid.CONFIGS["refusal-window"]
-        self.assertEqual(len(grid.conditions(2, refusal)), 8 * 5 + 2 * 5 * 5 + 3)
-        self.assertEqual(refusal["calibration_run"], "grid-refusal-v1")
-        self.assertEqual(refusal["behavior"], "refusal")
-        stage2 = set(grid.conditions(2, grid.CONFIGS["refusal"]))
-        persistent = [c for c in grid.conditions(2, refusal) if c.mode == "persistent"]
+        stage2 = set(grid.conditions(2, grid.CONFIG))
+        persistent = [c for c in grid.conditions(2, window) if c.mode == "persistent"]
         self.assertTrue(persistent and all(c in stage2 for c in persistent))   # the exact-reproduction check
 
     def test_embed_config(self):
@@ -135,7 +136,7 @@ class GridTests(unittest.TestCase):
         pilot = grid.CONFIGS["embed-pilot"]
         self.assertEqual(len(grid.conditions(2, pilot)), 12 * 5 + 3)
         self.assertFalse(any(k.startswith(("one_shot", "persistent")) for k in pilot))
-        data = Path(__file__).resolve().parents[1] / "experiments" / "alignment_tax" / "data"
+        data = Path(__file__).resolve().parents[1] / "experiments" / "data"
         self.assertEqual(grid.item_counts(data, pilot), {"prompts": 48, "passages": 24})
         main = grid.CONFIGS["embed"]
         self.assertEqual(len(grid.conditions(2, main)), 7 * 5 + 3)

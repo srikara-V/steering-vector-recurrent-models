@@ -10,7 +10,7 @@ iterations. The three modes of the study are boundary sets:
 * one-shot, ``n`` iterations before the end: ``{r - n}``.
 * persistent: ``{1, …, r}``. The vector is added after every iteration.
 
-Two follow-up modes (WP2): a window over the last ``k`` boundaries,
+Two further modes: a window over the last ``k`` boundaries,
 ``{r - k + 1, …, r}``, and open persistent, ``{1, …, r - 1}``.
 
 The vector added at boundary ``k`` is ``magnitude * scale * direction[k]`` at every

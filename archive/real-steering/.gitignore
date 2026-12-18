@@ -1,4 +1,0 @@
-!*.safetensors
-__pycache__/
-pilot*.json
-generation.json

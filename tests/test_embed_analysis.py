@@ -1,4 +1,4 @@
-"""Follow-up WP4 analysis (experiments/alignment_tax/embed_analysis.py): the pilot's α rule and
+"""Analysis of steering e (experiments/embed_analysis.py): the pilot's α rule and
 the main sweep's readouts on synthetic curves with known S."""
 
 from pathlib import Path
@@ -7,7 +7,7 @@ import unittest
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments" / "alignment_tax"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments"))
 
 import embed_analysis as ea  # noqa: E402
 import grid_analysis as ga  # noqa: E402

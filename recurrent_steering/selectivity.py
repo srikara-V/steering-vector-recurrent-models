@@ -1,4 +1,4 @@
-"""Selectivity S = α_B / α_C (full draft §3.2 and §4.5).
+"""Selectivity S = α_B / α_C.
 
 All inputs are *paired differences* (steered minus unsteered, same depth, same
 starting state), one value per item, already averaged over starting states:
@@ -327,7 +327,7 @@ def bootstrap_trend(low: tuple[Reference, Sequence], high: tuple[Reference, Sequ
 
 def forgetting_curve(reference: Reference, runs: Mapping[int, tuple[np.ndarray, np.ndarray]],
                      floor: Floor | None = None) -> dict[int, Point]:
-    """α_B(n) and α_C(n) for one-shot runs keyed by n (proposal figure 2).
+    """α_B(n) and α_C(n) for one-shot runs keyed by n (the forgetting figure).
 
     For random-direction runs only α_C is meaningful; α_B will be nan.
     """
