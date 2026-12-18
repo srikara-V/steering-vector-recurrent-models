@@ -14,6 +14,7 @@ REPO_REVISION = "1ea7220ec7eb42d13e89db0663df254d0bcdc28e"
 
 
 def load_model(device: str, dtype: str):
+    """The pinned Huginn weights (frozen, eval mode) and tokenizer."""
     tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION)
     model = RavenForCausalLM.from_pretrained(
         MODEL_ID, revision=MODEL_REVISION, torch_dtype=getattr(torch, dtype),
@@ -24,18 +25,17 @@ def load_model(device: str, dtype: str):
 
 
 def metadata(model):
+    """Versions recorded with every result."""
     return {
         "model": MODEL_ID, "model_revision": MODEL_REVISION,
         "upstream_revision": REPO_REVISION, "python": platform.python_version(),
         "torch": torch.__version__, "transformers": transformers.__version__,
         "dtype": str(model.dtype), "device": str(model.device),
-        "position_policy": "every position of the current input",
-        "boundary": "before shared recurrence at j=0, after j applications otherwise; before ln_f",
-        "cache": "HuginnDynamicCache/full for generation; none for prompt scores and traces",
     }
 
 
 def encode(model, tokenizer, text):
+    """One unpadded prompt as a [1, length] tensor on the model's device."""
     ids = tokenizer.encode(text, return_tensors="pt", add_special_tokens=True)
     if not 1 <= ids.shape[1] <= model.config.block_size:
         raise ValueError("Prompt length is outside Huginn's context window")
@@ -46,6 +46,7 @@ def encode(model, tokenizer, text):
 
 @torch.inference_mode()
 def forward(model, ids, steps, seed, intervention=None):
+    """FP32 next-token logits after ``steps`` iterations, from the starting state given by ``seed``."""
     if steps < 1:
         raise ValueError("Recurrence depth must be positive")
     torch.manual_seed(seed)
@@ -54,6 +55,7 @@ def forward(model, ids, steps, seed, intervention=None):
 
 @torch.inference_mode()
 def generate(model, tokenizer, ids, steps, seed, max_tokens, intervention=None):
+    """Greedy continuation (new tokens only) at ``steps`` iterations per token."""
     if steps < 1 or max_tokens < 1 or ids.shape[1] + max_tokens > model.config.block_size:
         raise ValueError("Invalid recurrence depth or generation length")
     torch.manual_seed(seed)

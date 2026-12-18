@@ -21,7 +21,8 @@ from pathlib import Path
 import numpy as np
 
 from recurrent_steering.selectivity import Curve, Floor, convert
-from report_common import BLUE, GRID, INK, INK_2, ORANGE, RAMP, behavior_score, word_sets
+from report_common import BLUE, INK, INK_2, ORANGE, RAMP, behavior_score, monotone, style, word_sets
+
 
 def suggest(run: Path):
     ft = json.loads((run / "first_tokens.json").read_text())
@@ -56,11 +57,6 @@ def analyze(run: Path, sets: dict, min_elasticity: float) -> dict:
     mean_b = {k: v.mean(1) for k, v in db.items()}
     mean_c = {k: v.mean(1) for k, v in dc.items()}
     curve_b, curve_c = Curve.fit(alphas, mean_b["learned"]), Curve.fit(alphas, mean_c["learned"])
-
-    def monotone(y):
-        steps = np.diff(y)
-        return dict(non_decreasing_steps=int((steps >= 0).sum()), steps=len(steps),
-                    largest_drop=float(min(steps.min(), 0)))
 
     above = lambda v, f: [bool(x > f) for x in v]
     report = dict(
@@ -99,14 +95,10 @@ def analyze(run: Path, sets: dict, min_elasticity: float) -> dict:
 
 
 def figures(run: Path, report: dict):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    plt = style()
+    plt.rcParams["axes.labelcolor"] = INK
     from matplotlib.colors import LinearSegmentedColormap
 
-    plt.rcParams.update({"font.size": 9, "axes.edgecolor": INK_2, "axes.labelcolor": INK, "xtick.color": INK_2,
-                         "ytick.color": INK_2, "axes.spines.top": False, "axes.spines.right": False,
-                         "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6})
     ex = json.loads((run / "extraction.json").read_text())
     t = np.array(ex["boundaries"])[1:]
 

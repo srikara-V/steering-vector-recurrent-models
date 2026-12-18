@@ -83,6 +83,7 @@ class BoundaryIntervention:
         return frozenset((self.boundary,) if isinstance(self.boundary, int) else self.boundary)
 
     def validate(self, steps: int, width: int) -> None:
+        """Check the boundaries and directions against a ``steps``-iteration run of this width."""
         if type(steps) is not int or steps < 1:
             raise ValueError("Boundary experiments require a positive integer num_steps")
         ks = self.boundaries
@@ -104,15 +105,13 @@ class BoundaryIntervention:
         if rows.shape[1] != width or not torch.allclose(norms, torch.ones_like(norms), atol=1e-5):
             raise ValueError(f"Expected unit directions of width {width}")
 
-    def delta(self, k: int) -> Tensor:
-        """The FP32 vector added at boundary ``k``."""
-        direction = self.direction if self.direction.ndim == 1 else self.direction[k]
-        return direction.float() * (self.magnitude * self.scale)
-
     def apply(self, k: int, state: Tensor) -> Tensor:
+        """The state at boundary ``k``, with the vector added if ``k`` is one of the boundaries."""
         before = state
         if k in self.boundaries and self.magnitude != 0.0:
-            state = (state.float() + self.delta(k).to(state.device)).to(state.dtype)
+            direction = self.direction if self.direction.ndim == 1 else self.direction[k]
+            delta = direction.float() * (self.magnitude * self.scale)
+            state = (state.float() + delta.to(state.device)).to(state.dtype)
         if self.observe is not None:
             self.observe(k, before.detach(), state.detach())
         return state

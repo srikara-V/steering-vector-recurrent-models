@@ -1,5 +1,5 @@
-"""Sentiment generation check: does the
-first-token ΔB track the sentiment of the text the model goes on to write?
+"""Sentiment generation check: does the first-token ΔB track the sentiment of the
+text the model goes on to write?
 
 At r = 32, seed 0, each of the 200 neutral behavior_eval prompts is continued
 greedily for 24 tokens under each condition below. The text "Overall, the movie
@@ -18,16 +18,14 @@ Run with modal_app.py::run_sentiment_check, then
 from __future__ import annotations
 
 from dataclasses import asdict
-import hashlib
 import json
 from pathlib import Path
 import time
 
 import numpy as np
 import torch
-from safetensors.torch import load_file
 
-from grid import CONFIG as GRID, Condition, matched_random
+from grid import CONFIG as GRID, Condition, steering_vectors
 from common import behavior_data, encode_row, read_jsonl, seed_for
 from recurrent_steering.intervention import BoundaryIntervention as BI
 from recurrent_steering.model import generate, metadata
@@ -72,15 +70,8 @@ def run(model, tokenizer, data: Path, results: Path, run_name: str, part: int, c
     from huggingface_hub import model_info
     from transformers import pipeline
 
-    vectors_dir, out = results / cfg["vectors_run"], results / run_name
-    digest = hashlib.sha256((vectors_dir / "vectors.safetensors").read_bytes()).hexdigest()
-    if digest != cfg["vectors_sha256"]:
-        raise ValueError(f"vectors.safetensors has sha256 {digest}, not the frozen {cfg['vectors_sha256']}")
-    vectors = load_file(vectors_dir / "vectors.safetensors")
-    learned = vectors["v_unit"]
-    directions = {"learned": learned.to(model.device),
-                  "random": matched_random(learned, GRID["random_direction_seed"]).to(model.device)}
-    scale = float(vectors["state_norm"][1:].mean())
+    out = results / run_name
+    directions, scale, digest = steering_vectors(results, cfg, model.device)
     c = conditions(cfg)[part]
     rows = read_jsonl(behavior_data(data, GRID) / "behavior_eval.jsonl")
     t0 = time.perf_counter()

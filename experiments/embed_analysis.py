@@ -1,26 +1,19 @@
-"""Steering the prelude output e.
+"""Steering the prelude output e (embed-pilot-v1, embed-v1), on grid-v1's calibration.
 
-    python experiments/embed_analysis.py pilot experiments/results/embed-pilot-v1 \\
-        --calibration experiments/results/grid-v1
-    python experiments/embed_analysis.py main experiments/results/embed-v1 \\
-        --calibration experiments/results/grid-v1
+    python experiments/embed_analysis.py pilot experiments/results/embed-pilot-v1 --calibration experiments/results/grid-v1
+    python experiments/embed_analysis.py main experiments/results/embed-v1 --calibration experiments/results/grid-v1
 
-Both runs have only a stage 2; their unsteered baselines and calibration are the
-calibration run's stage 1, with the same seeds and batches, so the differences are
-paired exactly as in the main grid. α for e is in units of the mean ‖e‖.
+Both runs have only a stage 2, paired with the calibration run's stage 1 as in
+window_analysis.py. α_e is in units of the mean ‖e‖.
 
-* **pilot**: on its items (the first prompts and passages, seed 0), mean ΔB and ΔC
-  per α_e and depth, an orientation-only S on the full calibration, the
-  reproduction check, and the frozen rule for the main sweep's α_e:
-  pilot grid points where, at r = 32, ΔB > 2 × the r = 32 ΔB floor and ΔC ≤ the
-  learned reference's ΔC at α = 0.74148 on the same items; at most five, spread
-  evenly in log α_e; the main sweep is not run if ΔB is not non-decreasing over that range.
-  Writes ``report-pilot.json``.
-* **main**: per depth and α_e, S and G with paired-bootstrap CIs; per depth the mean
-  log S over α_e; the trend from the smallest depth passing the calibration's
-  stage-1 rule to r = 64; α_C/α_e of the random e-direction; and, for comparison,
-  the calibration run's persistent mean log S at each depth. Writes ``report.json``
-  and ``fig_embed.png``.
+* pilot: mean ΔB and ΔC per α_e and depth on the pilot's items (a subset), a rough
+  S, and the frozen rule that picks the main sweep's α_e: the pilot points at
+  r = 32 with ΔB > 2 × the ΔB floor and ΔC ≤ the reference's ΔC at α = 0.74148;
+  at most five, spread evenly in log α_e; proceed only if ΔB is non-decreasing
+  over them. Writes report-pilot.json.
+* main: S and G with intervals per depth and α_e; mean log S per depth; the trend
+  from the smallest passing depth to r = 64; α_C of the random e-direction; and
+  grid-v1's persistent S for comparison. Writes report.json and fig_embed.png.
 """
 
 from __future__ import annotations
@@ -32,7 +25,7 @@ from pathlib import Path
 import numpy as np
 
 from grid import Condition
-from grid_analysis import gain_point, group, trend
+from grid_analysis import finite, gain_point, group, point_with_ci, trend
 from grid_report import assemble
 from report_common import BLUE, GRID, INK_2, ORANGE, behavior_score, word_sets
 from recurrent_steering.selectivity import convert, gain
@@ -59,11 +52,9 @@ def select_alphas(alphas, delta_b, delta_c, floor_b: float, cap_c: float, max_n:
                 monotone=monotone, proceed=monotone)
 
 
-def _f(x):
-    return float(x) if x is not None and np.isfinite(x) else None
-
-
 def pilot(run: Path, calibration_run: Path, sets: dict) -> dict:
+    """The pilot's points, the reproduction check and the α_e rule. The pilot scores a
+    subset of seeds and items, so its baselines are the calibration's on that subset."""
     gp, g1 = assemble(run, 2), assemble(calibration_run, 1)
     cp, c1 = gp["config"], g1["config"]
     n_p, n_c = gp["b"].shape[2], gp["c"].shape[2]
@@ -87,8 +78,8 @@ def pilot(run: Path, calibration_run: Path, sets: dict) -> dict:
         curves = cal.reference[c.depth].curves()
         p = convert(*curves, db, dc, cal.floor[c.depth])
         points.append(dict(vector=c.vector, depth=c.depth, alpha=c.alpha, mean_delta_b=db, mean_delta_c=dc,
-                           alpha_b=_f(p.alpha_b), alpha_c=_f(p.alpha_c), s=_f(p.s),
-                           g=_f(gain(*curves, db, dc, cal.floor[c.depth]))))
+                           alpha_b=finite(p.alpha_b), alpha_c=finite(p.alpha_c), s=finite(p.s),
+                           g=finite(gain(*curves, db, dc, cal.floor[c.depth]))))
     cap = float((l1[:, index1[Condition("reference", 32, "learned", CAP_ALPHA)]] - l1[:, base[32]]).mean())
     at32 = sorted((p for p in points if p["depth"] == 32 and p["vector"] == "learned_e"), key=lambda p: p["alpha"])
     rule = select_alphas([p["alpha"] for p in at32], [p["mean_delta_b"] for p in at32],
@@ -101,16 +92,19 @@ def pilot(run: Path, calibration_run: Path, sets: dict) -> dict:
 
 
 def analyze(data, passing: list[int], cal_report: dict, draws: int) -> dict:
+    """S and G per depth and α_e, per-depth means, the trend and the random controls."""
     depths = sorted({c.depth for c in data.runs if c.mode == "embed"})
     learned = {r: sorted((c for c in data.runs if c.mode == "embed" and c.vector == "learned_e" and c.depth == r),
                          key=lambda c: c.alpha) for r in depths}
-    per_alpha = {r: {c.alpha: window_analysis.with_ci(data, c, draws, seed=r) for c in learned[r]} for r in depths}
+    per_alpha = {r: {c.alpha: point_with_ci(data, c, draws, seed=r) for c in learned[r]} for r in depths}
     by_depth = {r: dict(group(data, learned[r], draws, seed=r), passes_rule=r in passing) for r in depths}
     settled = [r for r in depths if r in passing]
     out_trend = trend(data, learned[settled[0]], learned[64], draws, seed=99) if settled and 64 in settled else None
-    random = {f"{c.depth}:{c.alpha}": dict(gain_point(data, c), alpha_c_over_alpha=(
-        None if gain_point(data, c)["alpha_c"] is None else gain_point(data, c)["alpha_c"] / c.alpha))
-        for c in data.runs if c.mode == "embed" and c.vector == "random_e"}
+    random = {}
+    for c in data.runs:
+        if c.mode == "embed" and c.vector == "random_e":
+            p = gain_point(data, c)
+            random[f"{c.depth}:{c.alpha}"] = dict(p, alpha_c_over_alpha=None if p["alpha_c"] is None else p["alpha_c"] / c.alpha)
     persistent = {int(r): dict(s=v["s"], low=v["low"], high=v["high"])
                   for r, v in cal_report["h2_persistent"]["per_r"].items()} if cal_report else None
     return dict(per_alpha=per_alpha, by_depth=by_depth, trend=out_trend, trend_from=settled[0] if settled else None,

@@ -17,16 +17,14 @@ Run with modal_app.py::run_arc, then
 from __future__ import annotations
 
 from dataclasses import asdict
-import hashlib
 import json
 from pathlib import Path
 import time
 
 import numpy as np
 import torch
-from safetensors.torch import load_file
 
-from grid import CONFIG as GRID, Condition, final_states, matched_random
+from grid import CONFIG as GRID, Condition, final_states, steering_vectors
 from common import prompt_batches, read_jsonl, seed_for
 from recurrent_steering.fast import decode, prefix
 from recurrent_steering.model import metadata
@@ -99,15 +97,8 @@ def score(model, seqs, starts, batches, directions, scale, cfg=CONFIG, log=print
 
 
 def run(model, tokenizer, data: Path, results: Path, run_name: str, part: int, cfg=CONFIG) -> dict:
-    vectors_dir, out = results / cfg["vectors_run"], results / run_name
-    digest = hashlib.sha256((vectors_dir / "vectors.safetensors").read_bytes()).hexdigest()
-    if digest != cfg["vectors_sha256"]:
-        raise ValueError(f"vectors.safetensors has sha256 {digest}, not the frozen {cfg['vectors_sha256']}")
-    vectors = load_file(vectors_dir / "vectors.safetensors")
-    learned = vectors["v_unit"]
-    directions = {"learned": learned.to(model.device),
-                  "random": matched_random(learned, GRID["random_direction_seed"]).to(model.device)}
-    scale = float(vectors["state_norm"][1:].mean())
+    out = results / run_name
+    directions, scale, digest = steering_vectors(results, cfg, model.device)
     seqs, index = sequences(tokenizer, model.config.bos_token_id, data)
     batches = parts(len(seqs), cfg)[part]
     t0 = time.perf_counter()

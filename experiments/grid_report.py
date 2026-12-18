@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 
 from grid import Condition
-from report_common import GRID, INK_2, RAMP, behavior_score, delta_b_label, word_sets
+from report_common import RAMP, behavior_score, delta_b_label, monotone, style, word_sets
 from recurrent_steering.selectivity import Curve, Floor
 
 
@@ -61,11 +61,6 @@ def assemble(run: Path, stage: int) -> dict:
                 seconds=sum(m["seconds"] for m in metas), **out)
 
 
-def monotone(y) -> dict:
-    steps = np.diff(y)
-    return dict(non_decreasing_steps=int((steps >= 0).sum()), steps=len(steps), largest_drop=float(min(steps.min(), 0)))
-
-
 def check_stage1(grid: dict, sets: dict, floor_from_alpha: float = 0.0) -> dict:
     """The selection rule at every depth. ``floor_from_alpha`` > 0 checks the
     above-floor clause only from that α on (a sensitivity variant, not the frozen rule)."""
@@ -76,10 +71,10 @@ def check_stage1(grid: dict, sets: dict, floor_from_alpha: float = 0.0) -> dict:
     loss = grid["c"]                                                  # [S, C, N]
     alphas = np.array(cfg["reference_alphas"])
     depths = {}
+    index = {c: i for i, c in enumerate(conds)}
     for r in cfg["depths"]:
-        base = next(i for i, c in enumerate(conds) if c.mode == "none" and c.depth == r)
-        idx = {v: [next(i for i, c in enumerate(conds) if (c.mode, c.depth, c.vector, c.alpha) == ("reference", r, v, a))
-                   for a in alphas] for v in ("learned", "random")}
+        base = index[Condition("none", r)]
+        idx = {v: [index[Condition("reference", r, v, float(a))] for a in alphas] for v in ("learned", "random")}
         mean_b = {v: (score[:, i] - score[:, [base]]).mean(axis=(0, 2)) for v, i in idx.items()}
         mean_c = {v: (loss[:, i] - loss[:, [base]]).mean(axis=(0, 2)) for v, i in idx.items()}
         floor = Floor.from_unsteered(score[0, base] - score[1, base], loss[0, base] - loss[1, base],
@@ -117,19 +112,13 @@ def pilot_match(grid: dict, pilot: Path, depth: int = 32) -> dict:
     z = np.load(pilot / "sweep.npz")
     if not np.array_equal(z["candidates"], grid["candidates"]):
         raise ValueError("The pilot stored a different candidate list")
-    base = next(i for i, c in enumerate(grid["conditions"]) if c.mode == "none" and c.depth == depth)
+    base = grid["conditions"].index(Condition("none", depth))
     return dict(b=float(np.abs(grid["b"][:, base] - z["b_base"]).max()),
                 c=float(np.abs(grid["c"][:, base] - z["c_base"]).max()))
 
 
 def figure(run: Path, report: dict):
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    plt.rcParams.update({"font.size": 9, "axes.edgecolor": INK_2, "xtick.color": INK_2, "ytick.color": INK_2,
-                         "axes.spines.top": False, "axes.spines.right": False,
-                         "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6})
+    plt = style()
     a = np.array(report["alphas"])
     colors = RAMP[2:]  # light to dark with depth
     fig, axes = plt.subplots(1, 2, figsize=(9, 3.6))

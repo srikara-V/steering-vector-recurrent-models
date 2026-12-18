@@ -147,77 +147,54 @@ def first_tokens(model, tokenizer, data: Path, cfg) -> dict:
 
 
 def sweep(model, tokenizer, data: Path, vectors: dict, candidates: list[int], cfg) -> dict:
+    """The reference sweep (every seed) and the preview (seed 0) as arrays for sweep.npz."""
     depth, alphas, seeds = cfg["depth"], cfg["alphas"], cfg["seeds"]
-    device, width = model.device, model.config.n_embd
-    learned = vectors["v_unit"].to(device)
-    random = random_units(width, learned.shape[0], cfg["random_direction_seed"]).to(device)
+    learned = vectors["v_unit"].to(model.device)
+    random = random_units(model.config.n_embd, learned.shape[0], cfg["random_direction_seed"]).to(model.device)
     scale = float(vectors["state_norm"][1:].mean())  # states at k >= 1 all have this norm (RMSNorm)
-    cand = torch.tensor(candidates, device=device)
-    prompts = [encode_row(tokenizer, r, cfg) for r in read_jsonl(behavior_data(data, cfg) / "behavior_eval.jsonl")]
+    cand = torch.tensor(candidates, device=model.device)
     bos = model.config.bos_token_id
-    passages = [[bos] + r["token_ids"] for r in read_jsonl(data / "neutral_passages.jsonl")]
-    preview_n = cfg["preview_passages"]
+    items = {"prompts": [encode_row(tokenizer, r, cfg) for r in read_jsonl(behavior_data(data, cfg) / "behavior_eval.jsonl")],
+             "passages": [[bos] + r["token_ids"] for r in read_jsonl(data / "neutral_passages.jsonl")]}
+    batch = {"prompts": cfg["prompt_batch"], "passages": cfg["passage_batch"]}
+    key = {"prompts": "eval", "passages": "passage"}
 
-    def ref(direction, alpha):
-        return BI.reference(depth, direction, alpha, scale=scale)
+    def score(kind: str, seed: int, controls: list[tuple[int, BI | None]], n_items: int | None = None) -> np.ndarray:
+        """[controls, items(, candidates)]: candidate log-probs (prompts) or mean loss (passages).
+        Each control is (cached boundary to resume from, intervention)."""
+        keep = {start for start, _ in controls}
+        out = []
+        for i, ids, last in prompt_batches(model, items[kind][:n_items], batch[kind]):
+            p = prefix(model, ids, seed_for(key[kind], seed, i), keep=keep)
+            rows = []
+            for start, control in controls:
+                logits = decode(model, resume(model, p, start, depth, control), p.freqs)
+                if kind == "prompts":
+                    rows.append(torch.log_softmax(logits[torch.arange(len(last)), last], dim=-1)[:, cand].cpu())
+                else:
+                    rows.append(passage_nll(model, ids, logits))
+            out.append(torch.stack(rows))
+        return torch.cat(out, dim=1).float().numpy()
 
-    out = {k: [] for k in ("b_base", "b_learned", "b_random", "c_base", "c_learned", "c_random")}
-    for seed in seeds:
-        b = {k: [] for k in ("base", "learned", "random")}
-        for i, ids, last in prompt_batches(model, prompts, cfg["prompt_batch"]):
-            p = prefix(model, ids, seed_for("eval", seed, i), keep=(depth,))
-            b["base"].append(last_logprobs(model, ids, last, None, depth, cache=p)[:, cand].cpu())
-            for name, d in (("learned", learned), ("random", random)):
-                b[name].append(torch.stack([last_logprobs(model, ids, last, None, depth, ref(d, a), p)[:, cand].cpu()
-                                            for a in alphas], dim=0))
-        c = {k: [] for k in ("base", "learned", "random")}
-        for i, ids, _ in prompt_batches(model, passages, cfg["passage_batch"]):
-            p = prefix(model, ids, seed_for("passage", seed, i), keep=(depth,))
-            c["base"].append(passage_nll(model, ids, decode(model, p.states[depth], p.freqs)))
-            for name, d in (("learned", learned), ("random", random)):
-                c[name].append(torch.stack([passage_nll(model, ids, decode(model, resume(model, p, depth, depth, ref(d, a)), p.freqs))
-                                            for a in alphas], dim=0))
-        out["b_base"].append(torch.cat(b["base"]))
-        out["c_base"].append(torch.cat(c["base"]))
-        for name in ("learned", "random"):
-            out[f"b_{name}"].append(torch.cat(b[name], dim=1))
-            out[f"c_{name}"].append(torch.cat(c[name], dim=1))
-    arrays = {k: torch.stack(v).float().numpy() for k, v in out.items()}  # leading axis: seed
+    # Reference sweep: unsteered, then learned and random at every α, added at boundary r.
+    reference = [(depth, None)] + [(depth, BI.reference(depth, d, a, scale=scale))
+                                   for d in (learned, random) for a in alphas]
+    arrays = {}
+    for kind, short in (("prompts", "b"), ("passages", "c")):
+        values = np.stack([score(kind, seed, reference) for seed in seeds])        # [seeds, 1 + 2A, items, ...]
+        n = len(alphas)
+        arrays.update({f"{short}_base": values[:, 0], f"{short}_learned": values[:, 1:1 + n],
+                       f"{short}_random": values[:, 1 + n:]})
 
     # Preview: seed 0, a few α, persistent and one-shot, learned vector only.
-    seed, keep = seeds[0], sorted({0} | {depth - n for n in cfg["preview_one_shot_n"]})
+    modes = {"persistent": lambda a: (0, BI.persistent(depth, learned, a, scale=scale))}
+    for n in cfg["preview_one_shot_n"]:
+        modes[f"one_shot_{n}"] = lambda a, n=n: (depth - n, BI.one_shot(depth, n, learned, a, scale=scale))
     pa = cfg["preview_alphas"]
-    modes = [("persistent", None)] + [("one_shot", n) for n in cfg["preview_one_shot_n"]]
-
-    def control(mode, n, a):
-        if mode == "persistent":
-            return 0, BI.persistent(depth, learned, a, scale=scale)
-        return depth - n, BI.one_shot(depth, n, learned, a, scale=scale)
-
-    pb = {m: [] for m in modes}
-    for i, ids, last in prompt_batches(model, prompts, cfg["prompt_batch"]):
-        p = prefix(model, ids, seed_for("eval", seed, i), keep=keep)
-        for mode in modes:
-            rows = []
-            for a in pa:
-                start, ctl = control(*mode, a)
-                logits = decode(model, resume(model, p, start, depth, ctl), p.freqs)
-                r = torch.arange(ids.shape[0], device=device)
-                rows.append(torch.log_softmax(logits[r, last], dim=-1)[:, cand].cpu())
-            pb[mode].append(torch.stack(rows))
-    pc = {m: [] for m in modes}
-    for i, ids, _ in prompt_batches(model, passages[:preview_n], cfg["passage_batch"]):
-        p = prefix(model, ids, seed_for("passage", seed, i), keep=keep)
-        for mode in modes:
-            rows = []
-            for a in pa:
-                start, ctl = control(*mode, a)
-                rows.append(passage_nll(model, ids, decode(model, resume(model, p, start, depth, ctl), p.freqs)))
-            pc[mode].append(torch.stack(rows))
-    for mode in modes:
-        key = mode[0] if mode[1] is None else f"one_shot_{mode[1]}"
-        arrays[f"preview_b_{key}"] = torch.cat(pb[mode], dim=1).float().numpy()
-        arrays[f"preview_c_{key}"] = torch.cat(pc[mode], dim=1).float().numpy()
+    for kind, short, n_items in (("prompts", "b", None), ("passages", "c", cfg["preview_passages"])):
+        values = score(kind, seeds[0], [make(a) for make in modes.values() for a in pa], n_items)
+        for m, name in enumerate(modes):
+            arrays[f"preview_{short}_{name}"] = values[m * len(pa):(m + 1) * len(pa)]
     arrays.update(alphas=np.array(alphas), candidates=np.array(candidates), seeds=np.array(seeds),
                   preview_alphas=np.array(pa), preview_one_shot_n=np.array(cfg["preview_one_shot_n"]))
     return arrays

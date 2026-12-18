@@ -40,8 +40,8 @@ def title(ax, text):
 
 def save(fig, name):
     OUTPUT.mkdir(exist_ok=True)
-    for ext in ("png", "pdf"):
-        fig.savefig(OUTPUT / f"{name}.{ext}", dpi=320)
+    fig.savefig(OUTPUT / f"{name}.png", dpi=320)
+    fig.savefig(OUTPUT / f"{name}.pdf", metadata={"CreationDate": None})   # no timestamp: same bytes every run
     plt.close(fig)
 
 

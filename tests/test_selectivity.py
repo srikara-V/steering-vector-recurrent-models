@@ -11,8 +11,7 @@ import unittest
 import numpy as np
 
 from recurrent_steering.selectivity import (
-    Curve, Floor, Reference, bootstrap, bootstrap_both, bootstrap_trend, convert, forgetting_curve, gain, isotonic,
-    mean_log_g,
+    Curve, Floor, Reference, bootstrap, bootstrap_trend, convert, forgetting_curve, gain, isotonic, mean_log,
 )
 
 ALPHAS = np.geomspace(0.5, 8, 8)
@@ -125,10 +124,10 @@ class BootstrapTests(unittest.TestCase):
     def test_null_interval_covers_zero_and_selective_excludes_it(self):
         reference, run = make(noise=0.3, seed=2)
         floor = Floor(0.05, 0.05)
-        null = bootstrap(reference, [run(a, a) for a in (1.5, 3, 5)], floor, draws=400)
+        null = bootstrap(reference, [run(a, a) for a in (1.5, 3, 5)], floor, draws=400)["s"]
         self.assertFalse(null.excludes_zero, null)
         self.assertAlmostEqual(null.defined, 1.0)
-        selective = bootstrap(reference, [run(2 * a, a) for a in (1.5, 2, 3)], floor, draws=400)
+        selective = bootstrap(reference, [run(2 * a, a) for a in (1.5, 2, 3)], floor, draws=400)["s"]
         self.assertTrue(selective.excludes_zero, selective)
         self.assertLess(selective.low, np.log(2))
         self.assertGreater(selective.high, np.log(2))
@@ -202,11 +201,11 @@ class GainTests(unittest.TestCase):
         reference, run = make(noise=0.3, seed=2)
         floor = Floor(0.05, 0.05)
         runs = [run(a, a) for a in (1.5, 3, 5)]
-        both = bootstrap_both(reference, runs, floor, draws=200)
-        self.assertEqual(both["s"], bootstrap(reference, runs, floor, draws=200))
+        both = bootstrap(reference, runs, floor, draws=200)
+        self.assertEqual(both["s"], bootstrap(reference, runs, floor, draws=200, stats=("s",))["s"])
         self.assertFalse(both["g"].excludes_zero, both["g"])
-        self.assertAlmostEqual(both["g"].estimate, mean_log_g(reference, runs, floor))
-        selective = bootstrap_both(reference, [run(2 * a, a) for a in (1.5, 2, 3)], floor, draws=200)
+        self.assertAlmostEqual(both["g"].estimate, mean_log(reference, runs, floor, "g"))
+        selective = bootstrap(reference, [run(2 * a, a) for a in (1.5, 2, 3)], floor, draws=200)
         self.assertTrue(selective["g"].excludes_zero and selective["g"].low > 0, selective["g"])
 
 
